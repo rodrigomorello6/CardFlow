@@ -3,7 +3,6 @@
 
   const STORAGE_KEY = 'cadernofeed_kanban_v2';
   const THEME_KEY = 'cadernofeed_theme_v1';
-  const DOCK_KEY = 'cadernofeed_dock_collapsed_v1';
   const SIDEBAR_KEY = 'cadernofeed_sidebar_open_v1';
   const TOUR_KEY = 'cardflow_tour_done_v1';
   const DB_NAME = 'CadernoFeedKanbanDB';
@@ -71,7 +70,20 @@
     expandedPosts: new Set(),
     playingYouTube: new Set(),
     loadedMaps: new Set(),
-    dockCollapsed: false,
+    dockMode: 'hub', // mobile: 'hub' (botao central), 'create' ou 'link'
+    desktopDockCollapsed: false,
+    dockHubOpen: false,
+    draggingLinkChipId: null,
+    mobileNavStack: [],
+    ignoringPopstateCount: 0,
+    mobileReader: {
+      open: false,
+      mode: null, // 'thread' ou 'saved'
+      threadId: null,
+      savedItemId: null,
+      index: 0,
+      sheetOpen: false,
+    },
 
     timelineDateFrom: '',
     timelineDateTo: '',
@@ -161,14 +173,36 @@
     timelineList: $('timelineList'),
 
     composerCard: $('composerCard'),
+    desktopCollapsedBar: $('desktopCollapsedBar'),
+    desktopExpandDockBtn: $('desktopExpandDockBtn'),
+    desktopCollapsedLinkCount: $('desktopCollapsedLinkCount'),
+    dockPanelsGrid: $('dockPanelsGrid'),
+    dockHub: $('dockHub'),
+    dockChooseCreateBtn: $('dockChooseCreateBtn'),
+    dockCenterOrb: $('dockCenterOrb'),
+    dockHubLinkBadge: $('dockHubLinkBadge'),
+    dockChooseLinkBtn: $('dockChooseLinkBtn'),
+    dockCreatePanel: $('dockCreatePanel'),
+    switchToLinkBoxBtn: $('switchToLinkBoxBtn'),
+    createLinkCountBadge: $('createLinkCountBadge'),
+    createLinkedBanner: $('createLinkedBanner'),
+    createLinkedDot: $('createLinkedDot'),
+    createLinkedText: $('createLinkedText'),
+    editCreateLinksBtn: $('editCreateLinksBtn'),
+    clearCreateLinksBtn: $('clearCreateLinksBtn'),
+    dockLinkPanel: $('dockLinkPanel'),
+    linkPanelFlowDot: $('linkPanelFlowDot'),
+    switchToCreateBoxBtn: $('switchToCreateBoxBtn'),
+    collapseLinkDockBtn: $('collapseLinkDockBtn'),
+    composerThreadBox: $('composerThreadBox'),
+    dockLinkColorSwatches: $('dockLinkColorSwatches'),
+    dockLinkColorName: $('dockLinkColorName'),
+    clearLinkBoxBtn: $('clearLinkBoxBtn'),
+    createCardWithLinkBtn: $('createCardWithLinkBtn'),
+    applyLinkNowBtn: $('applyLinkNowBtn'),
     composerImageTools: $('composerImageTools'),
     composerMdToolbar: $('composerMdToolbar'),
     collapseDockBtn: $('collapseDockBtn'),
-    expandDockBtn: $('expandDockBtn'),
-    dockCollapsedBar: $('dockCollapsedBar'),
-    dockCollapsedTrigger: $('dockCollapsedTrigger'),
-    dockCollapsedColPill: $('dockCollapsedColPill'),
-    dockCollapsedLinksPill: $('dockCollapsedLinksPill'),
     typeTabs: document.querySelectorAll('.type-tab'),
     composerMapBlock: $('composerMapBlock'),
     composerSearchMapBtn: $('composerSearchMapBtn'),
@@ -306,6 +340,38 @@
     okPrivacyModalBtn: $('okPrivacyModalBtn'),
     privacyExportBtn: $('privacyExportBtn'),
     privacyClearBtn: $('privacyClearBtn'),
+
+    mobileReaderOverlay: $('mobileReaderOverlay'),
+    mobileReaderColorDot: $('mobileReaderColorDot'),
+    mobileReaderTitle: $('mobileReaderTitle'),
+    mobileReaderCounter: $('mobileReaderCounter'),
+    mobileReaderSaveBtn: $('mobileReaderSaveBtn'),
+    mobileReaderMoreWrap: $('mobileReaderMoreWrap'),
+    mobileReaderMoreBtn: $('mobileReaderMoreBtn'),
+    mobileReaderMoreMenu: $('mobileReaderMoreMenu'),
+    readerPinBtn: $('readerPinBtn'),
+    readerPinLabel: $('readerPinLabel'),
+    readerRenameBtn: $('readerRenameBtn'),
+    readerDeleteBtn: $('readerDeleteBtn'),
+    closeMobileReaderBtn: $('closeMobileReaderBtn'),
+    mobileReaderRenameRow: $('mobileReaderRenameRow'),
+    mobileReaderRenameInput: $('mobileReaderRenameInput'),
+    mobileReaderRenameSaveBtn: $('mobileReaderRenameSaveBtn'),
+    mobileReaderRenameCancelBtn: $('mobileReaderRenameCancelBtn'),
+    mobileReaderStage: $('mobileReaderStage'),
+    mobileReaderPrevBtn: $('mobileReaderPrevBtn'),
+    mobileReaderCardViewport: $('mobileReaderCardViewport'),
+    mobileReaderCardHost: $('mobileReaderCardHost'),
+    mobileReaderNextBtn: $('mobileReaderNextBtn'),
+    mobileReaderDots: $('mobileReaderDots'),
+    readerSheetBackdrop: $('readerSheetBackdrop'),
+    readerCommentsSheet: $('readerCommentsSheet'),
+    readerSheetHandle: $('readerSheetHandle'),
+    readerSheetCount: $('readerSheetCount'),
+    readerSheetHint: $('readerSheetHint'),
+    readerSheetList: $('readerSheetList'),
+    readerSheetInput: $('readerSheetInput'),
+    readerSheetSaveBtn: $('readerSheetSaveBtn'),
 
     importModeBackdrop: $('importModeBackdrop'),
     importModeSummary: $('importModeSummary'),
@@ -649,6 +715,7 @@
       id: sanitizeId(raw?.id, 'thread'),
       cardIds: Array.isArray(raw?.cardIds) ? [...new Set(raw.cardIds.filter(Boolean).map((id) => sanitizeId(id, 'post')))] : [],
       colorIndex,
+      customOrder: Boolean(raw?.customOrder),
       criadoEm: raw?.criadoEm || new Date().toISOString(),
     };
   }
@@ -968,6 +1035,7 @@
     post.atualizadoEm = new Date().toISOString();
     await persistState();
     renderBoard();
+    if (state.mobileReader.open) renderMobileReader();
   }
 
   // formatacao de datas
@@ -1162,14 +1230,13 @@
   const getThreadById = (id) => state.threads.find((th) => th.id === id) || null;
   const getThreadForPost = (postId) => state.threads.find((th) => th.cardIds.includes(postId)) || null;
 
-  // ordena os cards de uma sequencia sempre pela data (nao muda se arrastar o card no quadro)
+  // retorna os cards da sequencia na ordem escolhida na box (customOrder) ou por data nos legados
   function getThreadPostsChronological(thread) {
     if (!thread) return [];
     const postMap = new Map(state.posts.map((p) => [p.id, p]));
-    return thread.cardIds
-      .map((id) => postMap.get(id))
-      .filter(Boolean)
-      .sort((a, b) => new Date(a.criadoEm) - new Date(b.criadoEm));
+    const list = thread.cardIds.map((id) => postMap.get(id)).filter(Boolean);
+    if (thread.customOrder) return list;
+    return list.sort((a, b) => new Date(a.criadoEm) - new Date(b.criadoEm));
   }
 
   function getSavedItemsContainingPost(postId) {
@@ -1293,6 +1360,332 @@
     });
   }
 
+  // detecta modo mobile (<= 768px) e gerencia a pilha do botao Voltar nativo do celular
+  const isMobileViewport = () => window.matchMedia('(max-width: 768px)').matches;
+
+  function canDragCardsToLinkBox() {
+    if (isMobileViewport()) return state.dockMode === 'link';
+    return !state.desktopDockCollapsed;
+  }
+
+  function pushMobileLayer(key) {
+    if (!isMobileViewport()) return;
+    if (state.mobileNavStack[state.mobileNavStack.length - 1] === key) return;
+    state.mobileNavStack.push(key);
+    try {
+      history.pushState({ cardflowLayer: key }, '');
+    } catch {
+      // ignora se o ambiente bloquear pushState
+    }
+  }
+
+  let pendingHistoryBackSteps = 0;
+
+  // agrupa varios history.back() no mesmo ciclo em um unico history.go(-N) para nao dessincronizar popstate
+  function scheduleHistoryBack(steps = 1) {
+    if (steps <= 0) return;
+    pendingHistoryBackSteps += steps;
+    if (pendingHistoryBackSteps === steps) {
+      queueMicrotask(() => {
+        const count = pendingHistoryBackSteps;
+        pendingHistoryBackSteps = 0;
+        if (count <= 0) return;
+        state.ignoringPopstateCount += 1;
+        try {
+          history.go(-count);
+        } catch {
+          state.ignoringPopstateCount = Math.max(0, state.ignoringPopstateCount - 1);
+        }
+      });
+    }
+  }
+
+  function popMobileLayer(key, fromPopstate = false) {
+    const idx = state.mobileNavStack.lastIndexOf(key);
+    if (idx === -1) return;
+    state.mobileNavStack.splice(idx, 1);
+    if (!fromPopstate) {
+      scheduleHistoryBack(1);
+    }
+  }
+
+  // devolve os cards e dados do leitor mobile conforme o modo ('thread' no Quadro ou 'saved' em Guardados)
+  function getMobileReaderPayload() {
+    if (state.mobileReader.mode === 'thread') {
+      const th = getThreadById(state.mobileReader.threadId);
+      if (!th) return null;
+      const cards = getThreadPostsChronological(th);
+      if (!cards.length) return null;
+      return {
+        title: 'Sequência conectada',
+        accent: getThreadColor(th),
+        cards,
+        thread: th,
+        savedItem: null,
+      };
+    }
+    if (state.mobileReader.mode === 'saved') {
+      const item = state.savedItems.find((i) => i.id === state.mobileReader.savedItemId);
+      if (!item) return null;
+      return {
+        title: item.titulo || 'Item guardado',
+        accent: els.html.getAttribute('data-theme') === 'light' ? '#254b58' : '#c8eef1',
+        cards: item.cards || [],
+        thread: null,
+        savedItem: item,
+      };
+    }
+    return null;
+  }
+
+  function renderMobileReaderSheet(savedItem) {
+    if (!savedItem) return;
+    const notes = savedItem.notas || [];
+    els.readerSheetCount.textContent = String(notes.length);
+    els.readerSheetHint.textContent = state.mobileReader.sheetOpen ? 'Arraste para baixo ↓' : 'Puxe para cima ↑';
+
+    if (!notes.length) {
+      els.readerSheetList.innerHTML =
+        '<div class="reflection-empty">Nenhum comentário ainda. Escreva abaixo para registrar uma observação.</div>';
+      return;
+    }
+
+    els.readerSheetList.innerHTML = [...notes]
+      .reverse()
+      .map(
+        (note) => `
+          <div class="reflection-item">
+            <div class="reflection-item-head">
+              <span class="reflection-item-date">Comentário em ${formatDateFull(note.criadoEm)}</span>
+              <button type="button" class="saved-note-delete-btn" data-reader-del-note="${note.id}" title="Excluir comentário">Excluir</button>
+            </div>
+            <div class="reflection-item-text md-rendered">${renderMarkdownHtml(note.texto)}</div>
+          </div>`
+      )
+      .join('');
+  }
+
+  function setReaderSheetOpen(open, fromPopstate = false) {
+    const next = Boolean(open);
+    if (state.mobileReader.sheetOpen === next) return;
+    state.mobileReader.sheetOpen = next;
+    els.readerCommentsSheet.classList.toggle('is-open', next);
+    els.readerSheetBackdrop.classList.toggle('hidden', !next);
+    els.readerSheetHandle.setAttribute('aria-expanded', String(next));
+    els.readerSheetHint.textContent = next ? 'Arraste para baixo ↓' : 'Puxe para cima ↑';
+
+    if (next) pushMobileLayer('sheet');
+    else popMobileLayer('sheet', fromPopstate);
+  }
+
+  function renderMobileReader() {
+    if (!state.mobileReader.open) return;
+    const payload = getMobileReaderPayload();
+    if (!payload || !payload.cards.length) return closeMobileReader();
+
+    const total = payload.cards.length;
+    state.mobileReader.index = Math.max(0, Math.min(total - 1, state.mobileReader.index));
+    const card = payload.cards[state.mobileReader.index];
+    const isSavedMode = state.mobileReader.mode === 'saved';
+
+    els.mobileReaderOverlay.style.setProperty('--reader-accent', payload.accent);
+    els.mobileReaderOverlay.classList.toggle('has-comments-sheet', isSavedMode);
+    els.mobileReaderColorDot.style.background = payload.accent;
+    els.mobileReaderTitle.textContent = payload.title;
+    els.mobileReaderCounter.textContent = total > 1 ? `Passo ${state.mobileReader.index + 1} de ${total}` : 'Card completo';
+
+    els.mobileReaderSaveBtn.classList.toggle('hidden', isSavedMode);
+    els.mobileReaderMoreWrap.classList.toggle('hidden', !isSavedMode);
+    els.readerCommentsSheet.classList.toggle('hidden', !isSavedMode);
+
+    if (isSavedMode && payload.savedItem) {
+      els.readerPinLabel.textContent = payload.savedItem.pinned ? 'Desafixar do topo' : 'Fixar no topo';
+      renderMobileReaderSheet(payload.savedItem);
+    }
+
+    const isLyrics = card.tipo === 'letra';
+    const isImage = card.tipo === 'imagem';
+    const isMap = card.tipo === 'mapa';
+    const images = card.imagens || [];
+    const playPrefix = `reader:${state.mobileReader.index}`;
+
+    let headerHtml = '';
+    if (isLyrics && (card.artista || card.titulo)) {
+      headerHtml = `<div class="music-mini-header">
+        ${card.artista ? `<p class="music-band">${escapeHtml(card.artista)}</p>` : ''}
+        ${card.titulo ? `<h3 class="music-title">${escapeHtml(card.titulo)}</h3>` : ''}
+      </div>`;
+    } else if (!isLyrics && card.titulo) {
+      headerHtml = `<h3 class="post-card-title">${escapeHtml(card.titulo)}</h3>`;
+    }
+
+    const imagesHtml = images.length
+      ? `<div class="post-images-grid count-${images.length}" data-reader-open-img="1">${images
+          .map((img) => `<div class="post-image-item"><img src="${escapeHtml(img.dataUrl)}" alt="${escapeHtml(card.titulo || 'Imagem')}" /></div>`)
+          .join('')}</div>`
+      : '';
+
+    const rawText = isImage ? card.descricao : card.conteudo;
+    const textHtml = rawText
+      ? `<div class="post-content ${isLyrics ? 'lyrics-style ' : ''}md-rendered">${renderMarkdownHtml(
+          rawText,
+          isSavedMode ? {} : { interactivePostId: card.id }
+        )}</div>`
+      : '';
+
+    els.mobileReaderCardHost.innerHTML = `
+      <article class="reader-full-card">
+        <div class="reader-full-card-top">
+          <span class="type-badge ${card.tipo}">${getTypeLabel(card.tipo)}</span>
+          <time class="post-time">${formatDateFull(card.criadoEm)}</time>
+        </div>
+        ${headerHtml}
+        ${isMap ? renderMapBlockHtml(card.endereco, `${playPrefix}:${card.id}`, false, card.coordenadas) : ''}
+        ${isLyrics && card.youtubeUrl ? renderYouTubeBlockHtml(card.youtubeUrl, `${playPrefix}:${card.id}`) : ''}
+        ${imagesHtml}
+        ${textHtml}
+      </article>
+    `;
+
+    els.mobileReaderPrevBtn.classList.toggle('hidden', total <= 1);
+    els.mobileReaderNextBtn.classList.toggle('hidden', total <= 1);
+    els.mobileReaderPrevBtn.disabled = state.mobileReader.index <= 0;
+    els.mobileReaderNextBtn.disabled = state.mobileReader.index >= total - 1;
+
+    els.mobileReaderDots.classList.toggle('hidden', total <= 1);
+    els.mobileReaderDots.innerHTML =
+      total > 1
+        ? payload.cards
+            .map((_, i) => `<button type="button" class="reader-dot ${i === state.mobileReader.index ? 'active' : ''}" data-reader-dot="${i}" aria-label="Ir para passo ${i + 1}"></button>`)
+            .join('')
+        : '';
+  }
+
+  function openMobileReader({ mode, threadId = null, savedItemId = null, startPostId = null }) {
+    state.mobileReader.open = true;
+    state.mobileReader.mode = mode;
+    state.mobileReader.threadId = threadId;
+    state.mobileReader.savedItemId = savedItemId;
+    state.mobileReader.sheetOpen = false;
+    state.mobileReader.index = 0;
+
+    if (mode === 'thread' && startPostId) {
+      const th = getThreadById(threadId);
+      const chain = getThreadPostsChronological(th);
+      const foundIdx = chain.findIndex((p) => p.id === startPostId);
+      if (foundIdx >= 0) state.mobileReader.index = foundIdx;
+    }
+
+    els.mobileReaderMoreMenu.classList.add('hidden');
+    els.mobileReaderRenameRow.classList.add('hidden');
+    els.readerCommentsSheet.classList.remove('is-open');
+    els.readerSheetBackdrop.classList.add('hidden');
+    els.readerSheetInput.value = '';
+
+    renderMobileReader();
+    els.mobileReaderOverlay.classList.remove('hidden');
+    pushMobileLayer('reader');
+  }
+
+  function closeMobileReader(fromPopstate = false) {
+    if (!state.mobileReader.open) return;
+    if (state.mobileReader.sheetOpen) setReaderSheetOpen(false, fromPopstate);
+    stopYouTubeByPrefix('reader');
+    state.mobileReader.open = false;
+    state.mobileReader.mode = null;
+    state.mobileReader.threadId = null;
+    state.mobileReader.savedItemId = null;
+    els.mobileReaderMoreMenu.classList.add('hidden');
+    els.mobileReaderRenameRow.classList.add('hidden');
+    els.mobileReaderCardHost.innerHTML = '';
+    els.mobileReaderOverlay.classList.add('hidden');
+    popMobileLayer('reader', fromPopstate);
+  }
+
+  function stepMobileReader(delta) {
+    if (!state.mobileReader.open) return;
+    const payload = getMobileReaderPayload();
+    if (!payload || payload.cards.length <= 1) return;
+    const next = state.mobileReader.index + delta;
+    if (next < 0 || next >= payload.cards.length) return;
+    stopYouTubeByPrefix('reader');
+    state.mobileReader.index = next;
+    renderMobileReader();
+    els.mobileReaderCardViewport.scrollTop = 0;
+  }
+
+  async function saveReaderSheetComment() {
+    const item = state.savedItems.find((i) => i.id === state.mobileReader.savedItemId);
+    if (!item) return;
+    const texto = els.readerSheetInput.value.trim();
+    if (!texto) {
+      showToast('Escreva um comentário antes de salvar.');
+      return els.readerSheetInput.focus();
+    }
+    item.notas = Array.isArray(item.notas) ? item.notas : [];
+    item.notas.push({ id: generateId('note'), texto, criadoEm: new Date().toISOString() });
+    els.readerSheetInput.value = '';
+    await persistState();
+    renderMobileReaderSheet(item);
+    renderSavedListView();
+    renderRightSidebar();
+    showToast('Comentário salvo!');
+  }
+
+  async function deleteReaderSheetComment(noteId) {
+    const item = state.savedItems.find((i) => i.id === state.mobileReader.savedItemId);
+    if (!item) return;
+    item.notas = (item.notas || []).filter((n) => n.id !== noteId);
+    await persistState();
+    renderMobileReaderSheet(item);
+    renderSavedListView();
+    renderRightSidebar();
+    showToast('Comentário removido.');
+  }
+
+  // controle do dock no PC (expandido lado a lado ou recolhido na barra compacta)
+  function setDesktopDockCollapsed(collapsed, focusInput = false) {
+    state.desktopDockCollapsed = Boolean(collapsed);
+    if (isMobileViewport()) return;
+    els.composerCard.classList.remove('is-hub');
+    els.composerCard.classList.toggle('is-desktop-collapsed', state.desktopDockCollapsed);
+    els.desktopCollapsedBar.classList.toggle('hidden', !state.desktopDockCollapsed);
+    els.dockPanelsGrid.classList.toggle('hidden', state.desktopDockCollapsed);
+    els.dockCreatePanel.classList.remove('hidden');
+    els.dockLinkPanel.classList.remove('hidden');
+
+    if (state.desktopDockCollapsed && state.ytPreviewPlaying.composer) {
+      state.ytPreviewPlaying.composer = false;
+      renderYouTubePreview('composer');
+    }
+    if (!state.desktopDockCollapsed) {
+      renderDockLinkColorSwatches();
+      renderComposerThreadChips();
+      if (focusInput) requestAnimationFrame(() => els.postContentInput.focus());
+    }
+    if (state.activeView === 'board') renderBoard();
+    if (state.activeThreadId && state.activeView === 'board') {
+      requestAnimationFrame(() => drawFlowLines());
+    }
+  }
+
+  let lastViewportIsMobile = null;
+
+  function syncDockForViewport(force = false) {
+    const mobile = isMobileViewport();
+    if (!force && lastViewportIsMobile === mobile) return;
+    lastViewportIsMobile = mobile;
+
+    if (mobile) {
+      els.composerCard.classList.remove('is-desktop-collapsed');
+      els.desktopCollapsedBar.classList.add('hidden');
+      els.dockPanelsGrid.classList.remove('hidden');
+      setDockMode(state.dockMode, false, true);
+    } else {
+      setDesktopDockCollapsed(state.desktopDockCollapsed, false);
+    }
+  }
+
   // modal de confirmacao reutilizado ao apagar cards, guardados ou limpar tudo
   function openConfirmDialog({ title, message, safeNote = '', confirmLabel = 'Confirmar', onConfirm }) {
     state.confirmAction = onConfirm;
@@ -1302,12 +1695,14 @@
     els.confirmDialogSafeNote.classList.toggle('hidden', !safeNote);
     els.acceptConfirmDialogBtn.textContent = confirmLabel;
     els.confirmDialogBackdrop.classList.remove('hidden');
+    pushMobileLayer('modal:confirm');
     requestAnimationFrame(() => els.cancelConfirmDialogBtn.focus());
   }
 
-  function closeConfirmDialog() {
+  function closeConfirmDialog(fromPopstate = false) {
     state.confirmAction = null;
     els.confirmDialogBackdrop.classList.add('hidden');
+    popMobileLayer('modal:confirm', fromPopstate);
   }
 
   // controles de tema, cadeado, painel lateral e dock
@@ -1324,15 +1719,19 @@
     renderAll();
     if (state.activeSavedItemId) renderSavedDetailModal();
     if (!els.pickerModalBackdrop.classList.contains('hidden')) renderPickerColorSwatches();
+    if (state.mobileReader.open) renderMobileReader();
+    renderDockLinkColorSwatches();
   }
 
   function openPrivacyModal() {
     els.privacyModalBackdrop.classList.remove('hidden');
+    pushMobileLayer('modal:privacy');
     requestAnimationFrame(() => els.okPrivacyModalBtn.focus());
   }
 
-  function closePrivacyModal() {
+  function closePrivacyModal(fromPopstate = false) {
     els.privacyModalBackdrop.classList.add('hidden');
+    popMobileLayer('modal:privacy', fromPopstate);
   }
 
   function setOrderLocked(locked) {
@@ -1360,13 +1759,93 @@
     }
   }
 
-  function setDockCollapsed(collapsed, focusInput = false) {
-    state.dockCollapsed = Boolean(collapsed);
-    els.composerCard.classList.toggle('is-collapsed', state.dockCollapsed);
-    els.dockCollapsedBar.classList.toggle('hidden', !state.dockCollapsed);
-    localStorage.setItem(DOCK_KEY, state.dockCollapsed ? '1' : '0');
-    updateDockCollapsedSummary();
-    if (!state.dockCollapsed && focusInput) {
+  // retorna o indice de cor ativo na box de ligacoes
+  function getComposerLinkColorIndex() {
+    if (state.composerThreadColorIndex !== null) {
+      return Math.abs(Math.floor(state.composerThreadColorIndex)) % THREAD_PALETTE.length;
+    }
+    return getNextThreadColorIndex();
+  }
+
+  function getComposerLinkColorHex() {
+    const entry = THREAD_PALETTE[getComposerLinkColorIndex()];
+    const isLight = els.html.getAttribute('data-theme') === 'light';
+    return isLight ? entry.light : entry.dark;
+  }
+
+  function renderDockLinkColorSwatches() {
+    const isLight = els.html.getAttribute('data-theme') === 'light';
+    const selectedIdx = getComposerLinkColorIndex();
+    const activeEntry = THREAD_PALETTE[selectedIdx];
+    const activeHex = isLight ? activeEntry.light : activeEntry.dark;
+
+    els.dockLinkColorName.textContent = activeEntry.name;
+    els.linkPanelFlowDot.style.background = activeHex;
+    els.createLinkedDot.style.background = activeHex;
+
+    els.dockLinkColorSwatches.innerHTML = THREAD_PALETTE.map((entry, idx) => {
+      const hex = isLight ? entry.light : entry.dark;
+      const isActive = idx === selectedIdx;
+      return `<button
+        type="button"
+        class="picker-color-swatch ${isActive ? 'active' : ''}"
+        style="--swatch-color:${hex};"
+        data-dock-color-idx="${idx}"
+        role="radio"
+        aria-checked="${isActive}"
+        title="${escapeHtml(entry.name)}"
+        aria-label="Cor ${escapeHtml(entry.name)}"
+      >${isActive ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>' : ''}</button>`;
+    }).join('');
+  }
+
+  function setDockHubOpen(open) {
+    state.dockHubOpen = Boolean(open);
+    els.dockHub.classList.toggle('is-open', state.dockHubOpen);
+    els.dockCenterOrb.setAttribute('aria-expanded', String(state.dockHubOpen));
+  }
+
+  // alterna o rodape no mobile entre o botao central ('hub'), box de criar card ('create') e box de ligacoes ('link')
+  function setDockMode(mode, focusInput = false, fromPopstate = false) {
+    if (!isMobileViewport()) {
+      return setDesktopDockCollapsed(mode === 'hub', focusInput);
+    }
+
+    const prevMode = state.dockMode;
+    state.dockMode = ['hub', 'create', 'link'].includes(mode) ? mode : 'hub';
+
+    const isHub = state.dockMode === 'hub';
+    const isCreate = state.dockMode === 'create';
+    const isLink = state.dockMode === 'link';
+
+    els.composerCard.classList.toggle('is-hub', isHub);
+    els.dockHub.classList.toggle('hidden', !isHub);
+    els.dockCreatePanel.classList.toggle('hidden', !isCreate);
+    els.dockLinkPanel.classList.toggle('hidden', !isLink);
+
+    if (!isHub) {
+      setDockHubOpen(false);
+      if (prevMode === 'hub') pushMobileLayer('dock');
+    } else if (prevMode !== 'hub') {
+      popMobileLayer('dock', fromPopstate);
+    }
+
+    if (!isCreate && state.ytPreviewPlaying.composer) {
+      state.ytPreviewPlaying.composer = false;
+      renderYouTubePreview('composer');
+    }
+    if (isLink) {
+      renderDockLinkColorSwatches();
+      renderComposerThreadChips();
+    }
+
+    updateDockSummary();
+
+    if ((prevMode === 'link') !== isLink && state.activeView === 'board') {
+      renderBoard();
+    }
+
+    if (isCreate && focusInput) {
       requestAnimationFrame(() => els.postContentInput.focus());
     }
     if (state.activeThreadId && state.activeView === 'board') {
@@ -1374,12 +1853,43 @@
     }
   }
 
-  function updateDockCollapsedSummary() {
-    els.dockCollapsedColPill.textContent = getTypeLabel(state.composerType);
-    els.dockCollapsedColPill.classList.remove('hidden');
+  function updateDockSummary() {
     const count = state.composerSelectedCardIds.length;
-    els.dockCollapsedLinksPill.classList.toggle('hidden', count === 0);
-    els.dockCollapsedLinksPill.textContent = `${count} ${count === 1 ? 'card conectado' : 'cards conectados'}`;
+    els.dockHubLinkBadge.textContent = String(count);
+    els.dockHubLinkBadge.classList.toggle('hidden', count === 0);
+    els.createLinkCountBadge.textContent = String(count);
+    els.createLinkCountBadge.classList.toggle('hidden', count === 0);
+    els.desktopCollapsedLinkCount.textContent = String(count);
+    els.desktopCollapsedLinkCount.classList.toggle('hidden', count === 0);
+
+    els.createLinkedBanner.classList.toggle('hidden', count === 0);
+    if (count > 0) {
+      els.createLinkedDot.style.background = getComposerLinkColorHex();
+      els.createLinkedText.textContent =
+        count === 1
+          ? 'Ao publicar, este card será ligado ao card na box de ligações.'
+          : `Ao publicar, este card entrará no final da sequência de ${count} cards da box.`;
+    }
+  }
+
+  // liga imediatamente os cards que estao na box seguindo exatamente a ordem 1 -> 2 -> 3
+  async function applyComposerLinksNow() {
+    const ids = state.composerSelectedCardIds.filter((id) => state.posts.some((p) => p.id === id));
+    if (ids.length < 2) {
+      return showToast('Arraste pelo menos 2 cards para a box para ligar com um fio.');
+    }
+    const colorIdx = getComposerLinkColorIndex();
+    const th = mergeCardsIntoThread(ids, null, colorIdx, true);
+    state.composerSelectedCardIds = [];
+    state.composerThreadColorIndex = null;
+    await persistState();
+    renderComposerThreadChips();
+    if (th) {
+      activateThreadAtCard(th.id, ids[0], true);
+      showToast(`Fio ligado na ordem exata (${ids.length} cards)!`);
+    } else {
+      renderAll();
+    }
   }
 
   function toggleMoreMenu(forceOpen = null) {
@@ -1568,6 +2078,7 @@
     `;
     updateImportModeUI();
     els.importModeBackdrop.classList.remove('hidden');
+    pushMobileLayer('modal:importMode');
   }
 
   function updateImportModeUI() {
@@ -1576,9 +2087,10 @@
     });
   }
 
-  function closeImportModeModal() {
+  function closeImportModeModal(fromPopstate = false) {
     state.pendingImportData = null;
     els.importModeBackdrop.classList.add('hidden');
+    popMobileLayer('modal:importMode', fromPopstate);
   }
 
   function resetUiFilters() {
@@ -1656,10 +2168,11 @@
   const TOUR_STEPS = [
     {
       view: 'board',
-      title: 'Crie seus cards aqui',
-      text: 'Adicione textos (com negrito e checklists clicáveis), músicas com prévia do YouTube, imagens ou mapas interativos. À direita da barra você já conecta com outros cards.',
+      title: 'Crie cards ou monte ligações aqui',
+      text: 'No PC você cria cards à esquerda e arrasta cards para ligar na box à direita. No celular, clique ou arraste o ícone do CardFlow para a esquerda (Criar card) ou direita (Criar ligações).',
       getTarget: () => {
-        if (state.dockCollapsed) setDockCollapsed(false);
+        if (isMobileViewport() && state.dockMode !== 'hub') setDockMode('hub');
+        else if (!isMobileViewport() && state.desktopDockCollapsed) setDesktopDockCollapsed(false);
         return els.composerCard;
       },
     },
@@ -2104,6 +2617,10 @@
       ? `style="--card-thread-color:${threadColor}; --card-thread-soft:${hexToRgba(threadColor, 0.14)}; --card-thread-border:${hexToRgba(threadColor, 0.34)};"`
       : '';
 
+    const canDragForLink = canDragCardsToLinkBox();
+    const canDragCard = isDraggable || canDragForLink;
+    const isInLinkBox = canDragForLink && state.composerSelectedCardIds.includes(post.id);
+
     const classes = [
       'post-card',
       inMultiThread && 'in-thread',
@@ -2112,11 +2629,13 @@
       isCurrent && 'is-flow-current',
       isDimmed && 'is-dimmed',
       isDraggable && 'is-draggable',
+      canDragForLink && !isDraggable && 'is-link-draggable',
+      isInLinkBox && 'is-in-link-box',
       menuOpen && 'has-open-menu',
     ].filter(Boolean).join(' ');
 
     return `
-      <article class="${classes}" data-post-id="${post.id}" ${thread ? `data-thread-id="${thread.id}"` : ''} ${isDraggable ? 'draggable="true"' : ''} ${styleAttr}>
+      <article class="${classes}" data-post-id="${post.id}" ${thread ? `data-thread-id="${thread.id}"` : ''} ${canDragCard ? 'draggable="true"' : ''} ${styleAttr}>
         <div class="post-card-top">
           <div class="post-card-top-left">
             ${isDraggable ? `<span class="drag-handle" title="Arrastar card">${ICONS.grip}</span>` : ''}
@@ -2282,6 +2801,7 @@
     els.saveListTitleInput.value = suggested;
     updateSaveToListModalUI();
     els.saveListModalBackdrop.classList.remove('hidden');
+    pushMobileLayer('modal:saveList');
     requestAnimationFrame(() => {
       els.saveListTitleInput.focus();
       els.saveListTitleInput.select();
@@ -2313,9 +2833,10 @@
     }
   }
 
-  function closeSaveToListModal() {
+  function closeSaveToListModal(fromPopstate = false) {
     state.saveModalContext = null;
     els.saveListModalBackdrop.classList.add('hidden');
+    popMobileLayer('modal:saveList', fromPopstate);
   }
 
   async function confirmSaveToList() {
@@ -2492,6 +3013,9 @@
   function openSavedDetailModal(savedItemId) {
     const item = state.savedItems.find((i) => i.id === savedItemId);
     if (!item) return;
+    if (isMobileViewport()) {
+      return openMobileReader({ mode: 'saved', savedItemId: item.id });
+    }
     state.activeSavedItemId = item.id;
     els.reflectionTextInput.value = '';
     cancelRenameSaved();
@@ -2499,12 +3023,13 @@
     els.timelineDetailBackdrop.classList.remove('hidden');
   }
 
-  function closeSavedDetailModal() {
+  function closeSavedDetailModal(fromPopstate = false) {
     state.activeSavedItemId = null;
     stopYouTubeByPrefix('detail');
     cancelRenameSaved();
     els.timelineDetailCards.innerHTML = '';
     els.timelineDetailBackdrop.classList.add('hidden');
+    popMobileLayer('modal:timelineDetail', fromPopstate);
   }
 
   function startRenameSaved() {
@@ -2545,6 +3070,7 @@
     item.pinned = !item.pinned;
     await persistState();
     if (state.activeSavedItemId === item.id) renderSavedDetailModal();
+    if (state.mobileReader.open && state.mobileReader.savedItemId === item.id) renderMobileReader();
     renderSavedListView();
     renderRightSidebar();
     showToast(item.pinned ? 'Fixado no topo dos Guardados!' : 'Desafixado do topo.');
@@ -2560,6 +3086,7 @@
       onConfirm: async () => {
         state.savedItems = state.savedItems.filter((i) => i.id !== savedItemId);
         if (state.activeSavedItemId === savedItemId) closeSavedDetailModal();
+        if (state.mobileReader.open && state.mobileReader.savedItemId === savedItemId) closeMobileReader();
         await persistState();
         renderAll();
         showToast('Item excluído dos Guardados.');
@@ -2649,35 +3176,45 @@
     showToast('Anotação removida.');
   }
 
-  // barra inferior de criacao de cards
+  // barra inferior de ligacoes: exibe os cards soltos na ordem exata (1 -> 2 -> 3) com X para remover
   function renderComposerThreadChips() {
     state.composerSelectedCardIds = state.composerSelectedCardIds.filter((id) =>
       state.posts.some((p) => p.id === id)
     );
 
-    if (!state.composerSelectedCardIds.length) {
-      els.composerSelectedChips.innerHTML = `<span class="composer-thread-empty">Nenhum card selecionado — este card será criado avulso (ou escolha cards abaixo para conectar).</span>`;
-      els.openComposerPickerLabel.textContent = 'Escolher cards para conectar';
-      els.composerLinksHint.textContent = 'Monte uma sequência (opcional)';
-    } else {
-      const selectedPosts = state.composerSelectedCardIds
-        .map((id) => state.posts.find((p) => p.id === id))
-        .filter(Boolean)
-        .sort((a, b) => new Date(a.criadoEm) - new Date(b.criadoEm));
+    const colorHex = getComposerLinkColorHex();
+    const selectedPosts = state.composerSelectedCardIds
+      .map((id) => state.posts.find((p) => p.id === id))
+      .filter(Boolean);
 
+    if (!selectedPosts.length) {
+      els.composerSelectedChips.innerHTML = `<span class="composer-thread-empty">Arraste cards do Quadro para esta box na ordem em que deseja ligar o fio — ou clique em <strong>Escolher na lista</strong>.</span>`;
+      els.openComposerPickerLabel.textContent = 'Escolher na lista';
+      els.composerLinksHint.textContent = 'Arraste cards do Quadro para cá (funciona mesmo com Ordem fixa)';
+    } else {
       els.composerSelectedChips.innerHTML = selectedPosts
         .map(
-          (p) => `
-          <span class="composer-thread-chip" title="${escapeHtml(getPostSummary(p))}">
+          (p, idx) => `
+          ${idx > 0 ? '<span class="link-chip-arrow" aria-hidden="true">→</span>' : ''}
+          <span class="composer-thread-chip is-ordered-chip" style="--chip-color:${colorHex};" draggable="true" data-link-chip-id="${p.id}" title="Arraste para reordenar · ${escapeHtml(getPostSummary(p))}">
+            <span class="link-chip-order">${idx + 1}</span>
             <span class="composer-thread-chip-text">${escapeHtml(getPostSummary(p))}</span>
-            <button type="button" class="composer-thread-chip-remove" data-remove-composer-link="${p.id}" aria-label="Remover">&times;</button>
+            <button type="button" class="composer-thread-chip-remove" data-remove-composer-link="${p.id}" title="Tirar da box" aria-label="Tirar da box">&times;</button>
           </span>`
         )
         .join('');
-      els.openComposerPickerLabel.textContent = `Ajustar cards (${selectedPosts.length} selecionados)`;
-      els.composerLinksHint.textContent = 'Serão ligados automaticamente por data';
+      els.openComposerPickerLabel.textContent = `Escolher na lista (${selectedPosts.length})`;
+      els.composerLinksHint.textContent =
+        selectedPosts.length === 1
+          ? 'Arraste mais 1 card para ligar o fio (ou clique em + Novo card aqui)'
+          : `Ordem do fio: 1 → ${selectedPosts.length} (arraste os itens dentro da box para reordenar)`;
     }
-    updateDockCollapsedSummary();
+
+    els.applyLinkNowBtn.disabled = selectedPosts.length < 2;
+    els.clearLinkBoxBtn.classList.toggle('hidden', selectedPosts.length === 0);
+    els.createCardWithLinkBtn.classList.toggle('hidden', selectedPosts.length === 0);
+    renderDockLinkColorSwatches();
+    updateDockSummary();
   }
 
   // devolve os elementos de YouTube e Mapa para o compositor ou para o modal de edicao
@@ -3156,6 +3693,7 @@
     els.mapPickerStatus.textContent = 'Carregando mapa interativo...';
     els.mapPickerStatus.classList.remove('hidden');
     els.mapPickerBackdrop.classList.remove('hidden');
+    pushMobileLayer('modal:mapPicker');
 
     try {
       const maplibregl = await loadMapLibreOnDemand();
@@ -3210,10 +3748,11 @@
     }
   }
 
-  function closeMapPickerModal() {
+  function closeMapPickerModal(fromPopstate = false) {
     state.mapPickerTarget = null;
     els.mapPickerResults.classList.add('hidden');
     els.mapPickerBackdrop.classList.add('hidden');
+    popMobileLayer('modal:mapPicker', fromPopstate);
   }
 
   function confirmMapPicker() {
@@ -3299,7 +3838,7 @@
     }
 
     renderImagePreviews();
-    updateDockCollapsedSummary();
+    updateDockSummary();
 
     const placeholders = {
       nota: ['Título (opcional)', 'Título (opcional)', 'Escreva sua nota, lista ou lembrete... (Ctrl+Enter para publicar)'],
@@ -3350,7 +3889,7 @@
   }
 
   // junta os cards escolhidos em uma sequencia existente ou cria uma nova com a cor selecionada
-  function mergeCardsIntoThread(cardIds, preferredThreadId = null, preferredColorIndex = null) {
+  function mergeCardsIntoThread(cardIds, preferredThreadId = null, preferredColorIndex = null, preserveOrder = false) {
     const uniqueIds = [...new Set(cardIds.filter((id) => state.posts.some((p) => p.id === id)))];
     if (uniqueIds.length < 2) return null;
 
@@ -3358,6 +3897,27 @@
       typeof preferredColorIndex === 'number' && Number.isFinite(preferredColorIndex)
         ? Math.abs(Math.floor(preferredColorIndex)) % THREAD_PALETTE.length
         : null;
+
+    if (preserveOrder) {
+      // remove os cards de outras sequencias e monta o fio na ordem exata da box (1 -> 2 -> 3)
+      uniqueIds.forEach((id) => {
+        const other = getThreadForPost(id);
+        if (other) other.cardIds = other.cardIds.filter((cid) => cid !== id);
+      });
+      cleanStaleThreads();
+
+      const postMap = new Map(state.posts.map((p) => [p.id, p]));
+      const colorIdx = validColor !== null ? validColor : getNextThreadColorIndex();
+      const created = normalizeThread({
+        id: generateId('thread'),
+        cardIds: uniqueIds,
+        colorIndex: colorIdx,
+        customOrder: true,
+        criadoEm: postMap.get(uniqueIds[0]).criadoEm,
+      }, colorIdx);
+      state.threads.push(created);
+      return created;
+    }
 
     let target = preferredThreadId ? getThreadById(preferredThreadId) : null;
     if (!target) {
@@ -3390,6 +3950,7 @@
       id: generateId('thread'),
       cardIds: uniqueIds,
       colorIndex: colorIdx,
+      customOrder: false,
       criadoEm: postMap.get(uniqueIds[0]).criadoEm,
     }, colorIdx);
     state.threads.push(created);
@@ -3446,7 +4007,7 @@
 
     const thread =
       state.composerSelectedCardIds.length > 0
-        ? mergeCardsIntoThread([...state.composerSelectedCardIds, newPost.id], null, state.composerThreadColorIndex)
+        ? mergeCardsIntoThread([...state.composerSelectedCardIds, newPost.id], null, state.composerThreadColorIndex, true)
         : null;
 
     els.postTitleInput.value = '';
@@ -3537,13 +4098,15 @@
     renderPickerColorSwatches();
     renderPickerList();
     els.pickerModalBackdrop.classList.remove('hidden');
+    pushMobileLayer('modal:picker');
     els.pickerSearchInput.focus();
   }
 
-  function closePostPicker() {
+  function closePostPicker(fromPopstate = false) {
     state.pickerContext = null;
     state.pickerDraftIds.clear();
     els.pickerModalBackdrop.classList.add('hidden');
+    popMobileLayer('modal:picker', fromPopstate);
   }
 
   function updatePickerFilterUI() {
@@ -3664,6 +4227,7 @@
       state.composerSelectedCardIds = chosen;
       state.composerThreadColorIndex = chosen.length > 0 ? state.pickerColorIndex : null;
       renderComposerThreadChips();
+      if (canDragCardsToLinkBox()) renderBoard();
       return closePostPicker();
     }
 
@@ -3785,10 +4349,11 @@
     if (post.tipo === 'mapa' && (post.endereco || state.editMapCoords)) renderMapPreview('edit');
 
     els.editModalBackdrop.classList.remove('hidden');
+    pushMobileLayer('modal:edit');
     els.editTitleInput.focus();
   }
 
-  function closeEditModal() {
+  function closeEditModal(fromPopstate = false) {
     state.editingPostId = null;
     state.editImagesDraft = [];
     state.editReplaceImageId = null;
@@ -3796,6 +4361,7 @@
     clearYouTubePreview('edit');
     clearMapPreview('edit');
     els.editModalBackdrop.classList.add('hidden');
+    popMobileLayer('modal:edit', fromPopstate);
   }
 
   async function saveEdit() {
@@ -3927,19 +4493,21 @@
     els.lightboxDesc.innerHTML = post.descricao ? `<div class="md-rendered">${renderMarkdownHtml(post.descricao)}</div>` : '';
     els.lightboxDesc.classList.toggle('hidden', !post.descricao);
     els.lightbox.classList.remove('hidden');
+    pushMobileLayer('modal:lightbox');
   }
 
-  function closeLightbox() {
+  function closeLightbox(fromPopstate = false) {
     els.lightbox.classList.add('hidden');
     els.lightboxImg.src = '';
     els.lightboxThumbs.innerHTML = '';
+    popMobileLayer('modal:lightbox', fromPopstate);
   }
 
   function renderAll() {
     const sortLabels = { manual: 'Ordem manual', asc: 'Mais antigos', desc: 'Mais recentes' };
     els.sortOrderLabel.textContent = sortLabels[state.sortOrder] || 'Mais recentes';
     renderComposerThreadChips();
-    updateDockCollapsedSummary();
+    updateDockSummary();
     if (state.activeView === 'board') {
       renderBoard();
       renderRightSidebar();
@@ -4013,6 +4581,11 @@
         return;
       }
       if (!state.tourActive && !e.target.closest('.more-menu-wrap')) toggleMoreMenu(false);
+      if (state.dockHubOpen && !e.target.closest('#dockHub')) setDockHubOpen(false);
+      if (!e.target.closest('#mobileReaderMoreWrap')) {
+        els.mobileReaderMoreMenu.classList.add('hidden');
+        els.mobileReaderMoreBtn.setAttribute('aria-expanded', 'false');
+      }
       if (state.openCardMenuPostId && !e.target.closest('.card-more-wrap')) {
         state.openCardMenuPostId = null;
         renderBoard();
@@ -4237,6 +4810,105 @@
       if (!btn) return;
       state.composerSelectedCardIds = state.composerSelectedCardIds.filter((id) => id !== btn.dataset.removeComposerLink);
       renderComposerThreadChips();
+      if (canDragCardsToLinkBox()) renderBoard();
+    });
+
+    // reordenar chips dentro da propria box de ligacoes arrastando um sobre o outro
+    els.composerSelectedChips.addEventListener('dragstart', (e) => {
+      const chip = e.target.closest('[data-link-chip-id]');
+      if (!chip) return;
+      state.draggingLinkChipId = chip.dataset.linkChipId;
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', state.draggingLinkChipId);
+    });
+    els.composerSelectedChips.addEventListener('dragover', (e) => {
+      if (!state.draggingLinkChipId) return;
+      const chip = e.target.closest('[data-link-chip-id]');
+      if (!chip || chip.dataset.linkChipId === state.draggingLinkChipId) return;
+      e.preventDefault();
+      els.composerSelectedChips.querySelectorAll('.is-chip-drag-over').forEach((el) => {
+        if (el !== chip) el.classList.remove('is-chip-drag-over');
+      });
+      chip.classList.add('is-chip-drag-over');
+    });
+    els.composerSelectedChips.addEventListener('dragleave', (e) => {
+      const chip = e.target.closest('[data-link-chip-id]');
+      if (chip && !chip.contains(e.relatedTarget)) chip.classList.remove('is-chip-drag-over');
+    });
+    els.composerSelectedChips.addEventListener('drop', (e) => {
+      if (!state.draggingLinkChipId) return;
+      const chip = e.target.closest('[data-link-chip-id]');
+      if (!chip) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const fromId = state.draggingLinkChipId;
+      const toId = chip.dataset.linkChipId;
+      state.draggingLinkChipId = null;
+      const list = [...state.composerSelectedCardIds];
+      const fromIdx = list.indexOf(fromId);
+      const toIdx = list.indexOf(toId);
+      if (fromIdx !== -1 && toIdx !== -1 && fromIdx !== toIdx) {
+        list.splice(fromIdx, 1);
+        list.splice(toIdx, 0, fromId);
+        state.composerSelectedCardIds = list;
+        renderComposerThreadChips();
+      }
+    });
+    els.composerSelectedChips.addEventListener('dragend', () => {
+      state.draggingLinkChipId = null;
+      els.composerSelectedChips.querySelectorAll('.is-chip-drag-over').forEach((el) => el.classList.remove('is-chip-drag-over'));
+    });
+
+    // receber cards arrastados do Quadro dentro da box de ligacoes
+    els.composerThreadBox.addEventListener('dragover', (e) => {
+      if (!state.draggingPostId || state.draggingLinkChipId) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'copy';
+      els.composerThreadBox.classList.add('is-drop-active');
+    });
+    els.composerThreadBox.addEventListener('dragleave', (e) => {
+      if (!els.composerThreadBox.contains(e.relatedTarget)) {
+        els.composerThreadBox.classList.remove('is-drop-active');
+      }
+    });
+    els.composerThreadBox.addEventListener('drop', (e) => {
+      els.composerThreadBox.classList.remove('is-drop-active');
+      if (!state.draggingPostId || state.draggingLinkChipId) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const postId = state.draggingPostId;
+      state.draggingPostId = null;
+      els.kanbanColumns.querySelectorAll('.is-dragging, .is-drag-over').forEach((el) => el.classList.remove('is-dragging', 'is-drag-over'));
+      if (!state.posts.some((p) => p.id === postId)) return;
+      if (state.composerSelectedCardIds.includes(postId)) {
+        return showToast('Este card já está na box de ligações.');
+      }
+      state.composerSelectedCardIds.push(postId);
+      renderComposerThreadChips();
+      renderBoard();
+    });
+
+    // seletor de 7 cores e acoes da box de ligacoes
+    els.dockLinkColorSwatches.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-dock-color-idx]');
+      if (!btn) return;
+      state.composerThreadColorIndex = Number(btn.dataset.dockColorIdx);
+      renderComposerThreadChips();
+    });
+    els.applyLinkNowBtn.addEventListener('click', applyComposerLinksNow);
+    els.clearLinkBoxBtn.addEventListener('click', () => {
+      state.composerSelectedCardIds = [];
+      state.composerThreadColorIndex = null;
+      renderComposerThreadChips();
+      renderBoard();
+    });
+    els.createCardWithLinkBtn.addEventListener('click', () => setDockMode('create', true));
+    els.editCreateLinksBtn.addEventListener('click', () => setDockMode('link'));
+    els.clearCreateLinksBtn.addEventListener('click', () => {
+      state.composerSelectedCardIds = [];
+      state.composerThreadColorIndex = null;
+      renderComposerThreadChips();
+      if (canDragCardsToLinkBox()) renderBoard();
     });
 
     // modal seletor de cards
@@ -4272,13 +4944,13 @@
       if (e.target === els.pickerModalBackdrop) closePostPicker();
     });
 
-    // arrastar e soltar cards (so funciona quando o cadeado estiver destravado)
+    // arrastar cards do Quadro (para reordenar quando destravado, ou soltar na box de ligacoes)
     els.kanbanColumns.addEventListener('dragstart', (e) => {
-      if (state.orderLocked) return;
+      if (state.orderLocked && !canDragCardsToLinkBox()) return;
       const card = e.target.closest('.post-card');
       if (!card) return;
       state.draggingPostId = card.dataset.postId;
-      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.effectAllowed = state.orderLocked ? 'copy' : 'copyMove';
       e.dataTransfer.setData('text/plain', state.draggingPostId);
       requestAnimationFrame(() => card.classList.add('is-dragging'));
     });
@@ -4395,6 +5067,9 @@
         const thread = getThreadForPost(clickedId);
 
         if (thread && thread.cardIds.length >= 2) {
+          if (isMobileViewport()) {
+            return openMobileReader({ mode: 'thread', threadId: thread.id, startPostId: clickedId });
+          }
           if (state.activeThreadId === thread.id && state.activeStepPostId === clickedId) {
             if (post?.tipo === 'imagem' && post.imagens?.length) return openImageModal(post);
             state.activeThreadId = null;
@@ -4459,25 +5134,31 @@
       }
 
       e.preventDefault();
-      if (state.dockCollapsed) setDockCollapsed(false);
+      if (isMobileViewport() && state.dockMode !== 'create') setDockMode('create');
+      else if (!isMobileViewport() && state.desktopDockCollapsed) setDesktopDockCollapsed(false);
       await addImageFiles(imageFiles);
       showToast('Imagem colada com Ctrl+V!');
     });
 
     // arrastar arquivos de imagem para o dock
+    const canDropImageFileOnDock = () =>
+      !state.draggingPostId &&
+      !state.draggingLinkChipId &&
+      (isMobileViewport() ? state.dockMode === 'create' : !state.desktopDockCollapsed);
+
     let dragCounter = 0;
     els.composerCard.addEventListener('dragenter', (e) => {
-      if (state.draggingPostId) return;
+      if (!canDropImageFileOnDock()) return;
       e.preventDefault();
       dragCounter++;
       els.composerCard.classList.add('drag-over');
       els.dropOverlay.classList.remove('hidden');
     });
     els.composerCard.addEventListener('dragover', (e) => {
-      if (!state.draggingPostId) e.preventDefault();
+      if (canDropImageFileOnDock()) e.preventDefault();
     });
     els.composerCard.addEventListener('dragleave', (e) => {
-      if (state.draggingPostId) return;
+      if (!canDropImageFileOnDock()) return;
       e.preventDefault();
       if (--dragCounter <= 0) {
         dragCounter = 0;
@@ -4486,7 +5167,7 @@
       }
     });
     els.composerCard.addEventListener('drop', async (e) => {
-      if (state.draggingPostId) return;
+      if (!canDropImageFileOnDock()) return;
       e.preventDefault();
       dragCounter = 0;
       els.composerCard.classList.remove('drag-over');
@@ -4675,10 +5356,302 @@
       });
     });
 
-    // recolher e expandir o dock
-    els.collapseDockBtn.addEventListener('click', () => setDockCollapsed(true));
-    els.expandDockBtn.addEventListener('click', () => setDockCollapsed(false, true));
-    els.dockCollapsedTrigger.addEventListener('click', () => setDockCollapsed(false, true));
+    // botao central com icone do CardFlow: clique abre opcoes; arrastar esquerda cria card; direita liga cards
+    let orbStartX = 0;
+    let orbDx = 0;
+    let orbPointerActive = false;
+    let orbMoved = false;
+
+    const resetOrbDrag = () => {
+      orbPointerActive = false;
+      els.dockHub.classList.remove('is-dragging', 'is-intent-create', 'is-intent-link');
+      els.dockCenterOrb.style.transform = '';
+    };
+
+    els.dockCenterOrb.addEventListener('pointerdown', (e) => {
+      if (e.button && e.button !== 0) return;
+      orbPointerActive = true;
+      orbMoved = false;
+      orbStartX = e.clientX;
+      orbDx = 0;
+      try {
+        els.dockCenterOrb.setPointerCapture(e.pointerId);
+      } catch {
+        // segue normalmente se o navegador nao suportar capture
+      }
+    });
+
+    els.dockCenterOrb.addEventListener('pointermove', (e) => {
+      if (!orbPointerActive) return;
+      orbDx = e.clientX - orbStartX;
+      if (Math.abs(orbDx) > 7) orbMoved = true;
+      if (!orbMoved) return;
+
+      els.dockHub.classList.add('is-dragging');
+      const clamped = Math.max(-52, Math.min(52, orbDx));
+      els.dockCenterOrb.style.transform = `translateX(${clamped}px)`;
+      els.dockHub.classList.toggle('is-intent-create', orbDx <= -34);
+      els.dockHub.classList.toggle('is-intent-link', orbDx >= 34);
+    });
+
+    const finishOrbGesture = () => {
+      if (!orbPointerActive) return;
+      const dx = orbDx;
+      const wasDragged = orbMoved;
+      resetOrbDrag();
+      if (dx <= -34) {
+        setDockMode('create', true);
+      } else if (dx >= 34) {
+        setDockMode('link');
+      } else if (!wasDragged) {
+        setDockHubOpen(!state.dockHubOpen);
+      }
+    };
+
+    els.dockCenterOrb.addEventListener('pointerup', finishOrbGesture);
+    els.dockCenterOrb.addEventListener('pointercancel', resetOrbDrag);
+
+    els.dockChooseCreateBtn.addEventListener('click', () => setDockMode('create', true));
+    els.dockChooseLinkBtn.addEventListener('click', () => setDockMode('link'));
+    els.switchToLinkBoxBtn.addEventListener('click', () => setDockMode('link'));
+    els.switchToCreateBoxBtn.addEventListener('click', () => setDockMode('create', true));
+    els.collapseDockBtn.addEventListener('click', () => setDockMode('hub'));
+    els.collapseLinkDockBtn.addEventListener('click', () => {
+      if (isMobileViewport()) setDockMode('hub');
+      else setDesktopDockCollapsed(true);
+    });
+    els.desktopExpandDockBtn.addEventListener('click', () => setDesktopDockCollapsed(false, true));
+
+    // leitor mobile em tela cheia (Quadro sequencias e Guardados)
+    els.closeMobileReaderBtn.addEventListener('click', () => closeMobileReader());
+    els.mobileReaderPrevBtn.addEventListener('click', () => stepMobileReader(-1));
+    els.mobileReaderNextBtn.addEventListener('click', () => stepMobileReader(1));
+    els.mobileReaderDots.addEventListener('click', (e) => {
+      const dot = e.target.closest('[data-reader-dot]');
+      if (!dot) return;
+      const idx = Number(dot.dataset.readerDot);
+      if (Number.isFinite(idx) && idx !== state.mobileReader.index) {
+        stopYouTubeByPrefix('reader');
+        state.mobileReader.index = idx;
+        renderMobileReader();
+        els.mobileReaderCardViewport.scrollTop = 0;
+      }
+    });
+    els.mobileReaderSaveBtn.addEventListener('click', () => {
+      if (state.mobileReader.mode !== 'thread' || !state.mobileReader.threadId) return;
+      const payload = getMobileReaderPayload();
+      const activeCard = payload?.cards?.[state.mobileReader.index];
+      openSaveToListModal({
+        threadId: state.mobileReader.threadId,
+        postId: activeCard?.id || null,
+        defaultScope: 'thread',
+      });
+    });
+
+    // menu compacto ⋮ do leitor mobile no modo Guardados (Fixar, Renomear, Excluir)
+    els.mobileReaderMoreBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const open = els.mobileReaderMoreMenu.classList.contains('hidden');
+      els.mobileReaderMoreMenu.classList.toggle('hidden', !open);
+      els.mobileReaderMoreBtn.setAttribute('aria-expanded', String(open));
+    });
+    els.readerPinBtn.addEventListener('click', () => {
+      els.mobileReaderMoreMenu.classList.add('hidden');
+      if (state.mobileReader.savedItemId) togglePinSavedItem(state.mobileReader.savedItemId);
+    });
+    els.readerRenameBtn.addEventListener('click', () => {
+      els.mobileReaderMoreMenu.classList.add('hidden');
+      const item = state.savedItems.find((i) => i.id === state.mobileReader.savedItemId);
+      if (!item) return;
+      els.mobileReaderRenameInput.value = item.titulo;
+      els.mobileReaderRenameRow.classList.remove('hidden');
+      els.mobileReaderRenameInput.focus();
+      els.mobileReaderRenameInput.select();
+    });
+    els.mobileReaderRenameCancelBtn.addEventListener('click', () => {
+      els.mobileReaderRenameRow.classList.add('hidden');
+    });
+    els.mobileReaderRenameSaveBtn.addEventListener('click', async () => {
+      const item = state.savedItems.find((i) => i.id === state.mobileReader.savedItemId);
+      if (!item) return;
+      const novoTitulo = els.mobileReaderRenameInput.value.trim();
+      if (!novoTitulo) return showToast('O título não pode ficar vazio.');
+      item.titulo = novoTitulo;
+      await persistState();
+      els.mobileReaderRenameRow.classList.add('hidden');
+      renderMobileReader();
+      renderSavedListView();
+      renderRightSidebar();
+      showToast('Título atualizado!');
+    });
+    els.mobileReaderRenameInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        els.mobileReaderRenameSaveBtn.click();
+      }
+    });
+    els.readerDeleteBtn.addEventListener('click', () => {
+      els.mobileReaderMoreMenu.classList.add('hidden');
+      if (state.mobileReader.savedItemId) requestDeleteSavedItem(state.mobileReader.savedItemId);
+    });
+
+    // interacoes dentro do card exibido no leitor mobile (youtube, mapa, imagem ampliada, checklist)
+    els.mobileReaderCardHost.addEventListener('click', (e) => {
+      if (handleMediaButtonClick(e, renderMobileReader)) return;
+      if (e.target.closest('[data-stop-card]')) return;
+      if (e.target.closest('[data-reader-open-img]')) {
+        const payload = getMobileReaderPayload();
+        const card = payload?.cards?.[state.mobileReader.index];
+        if (card) openImageModal(card);
+      }
+    });
+    els.mobileReaderCardHost.addEventListener('change', async (e) => {
+      const box = e.target.closest('[data-md-check-post]');
+      if (!box) return;
+      e.stopPropagation();
+      await toggleMarkdownCheckboxInPost(box.dataset.mdCheckPost, Number(box.dataset.mdLine));
+    });
+
+    // gesto swipe horizontal no leitor mobile para passar de card
+    let swipeStartX = 0;
+    let swipeStartY = 0;
+    let swipeDx = 0;
+    let swipeTracking = false;
+    let swipeLockedHorizontal = false;
+
+    const resetReaderSwipe = () => {
+      swipeTracking = false;
+      swipeLockedHorizontal = false;
+      swipeDx = 0;
+      els.mobileReaderCardHost.classList.remove('is-swiping');
+      els.mobileReaderCardHost.style.transform = '';
+    };
+
+    els.mobileReaderStage.addEventListener('pointerdown', (e) => {
+      if (e.button && e.button !== 0) return;
+      if (e.target.closest('button, a, input, textarea, iframe, [data-stop-card]')) return;
+      swipeTracking = true;
+      swipeLockedHorizontal = false;
+      swipeStartX = e.clientX;
+      swipeStartY = e.clientY;
+      swipeDx = 0;
+    });
+
+    els.mobileReaderStage.addEventListener('pointermove', (e) => {
+      if (!swipeTracking) return;
+      const dx = e.clientX - swipeStartX;
+      const dy = e.clientY - swipeStartY;
+      if (!swipeLockedHorizontal) {
+        if (Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx)) {
+          resetReaderSwipe();
+          return;
+        }
+        if (Math.abs(dx) > 18 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+          swipeLockedHorizontal = true;
+          els.mobileReaderCardHost.classList.add('is-swiping');
+        }
+      }
+      if (!swipeLockedHorizontal) return;
+      swipeDx = dx;
+      const offset = Math.max(-88, Math.min(88, dx * 0.45));
+      els.mobileReaderCardHost.style.transform = `translateX(${offset}px)`;
+    });
+
+    const finishReaderSwipe = () => {
+      if (!swipeTracking) return;
+      const dx = swipeDx;
+      const wasHorizontal = swipeLockedHorizontal;
+      resetReaderSwipe();
+      if (!wasHorizontal) return;
+      if (dx <= -48) stepMobileReader(1);
+      else if (dx >= 48) stepMobileReader(-1);
+    };
+
+    els.mobileReaderStage.addEventListener('pointerup', finishReaderSwipe);
+    els.mobileReaderStage.addEventListener('pointercancel', resetReaderSwipe);
+
+    // barra inferior retangular arredondada (Bottom Sheet de comentarios nos Guardados): puxar ↑ / ↓ ou tocar
+    let sheetStartY = 0;
+    let sheetDy = 0;
+    let sheetDragging = false;
+    let sheetMoved = false;
+
+    els.readerSheetHandle.addEventListener('pointerdown', (e) => {
+      if (e.button && e.button !== 0) return;
+      sheetDragging = true;
+      sheetMoved = false;
+      sheetStartY = e.clientY;
+      sheetDy = 0;
+      try {
+        els.readerSheetHandle.setPointerCapture(e.pointerId);
+      } catch {
+        // ignora se nao suportar capture
+      }
+    });
+
+    els.readerSheetHandle.addEventListener('pointermove', (e) => {
+      if (!sheetDragging) return;
+      sheetDy = e.clientY - sheetStartY;
+      if (Math.abs(sheetDy) > 8) sheetMoved = true;
+    });
+
+    const finishSheetGesture = () => {
+      if (!sheetDragging) return;
+      const dy = sheetDy;
+      const moved = sheetMoved;
+      sheetDragging = false;
+      sheetMoved = false;
+      if (dy <= -28) setReaderSheetOpen(true);
+      else if (dy >= 30) setReaderSheetOpen(false);
+      else if (!moved) setReaderSheetOpen(!state.mobileReader.sheetOpen);
+    };
+
+    els.readerSheetHandle.addEventListener('pointerup', finishSheetGesture);
+    els.readerSheetHandle.addEventListener('pointercancel', () => {
+      sheetDragging = false;
+      sheetMoved = false;
+    });
+    els.readerSheetHandle.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        setReaderSheetOpen(!state.mobileReader.sheetOpen);
+      }
+    });
+    els.readerSheetBackdrop.addEventListener('click', () => setReaderSheetOpen(false));
+    els.readerSheetSaveBtn.addEventListener('click', saveReaderSheetComment);
+    els.readerSheetInput.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        e.preventDefault();
+        saveReaderSheetComment();
+      }
+    });
+    els.readerSheetList.addEventListener('click', async (e) => {
+      const del = e.target.closest('[data-reader-del-note]');
+      if (del) await deleteReaderSheetComment(del.dataset.readerDelNote);
+    });
+
+    // botao Voltar nativo do celular (History API): fecha a camada mais recente sem sair do app
+    window.addEventListener('popstate', () => {
+      if (state.ignoringPopstateCount > 0) {
+        state.ignoringPopstateCount -= 1;
+        return;
+      }
+      const topLayer = state.mobileNavStack[state.mobileNavStack.length - 1];
+      if (!topLayer) return;
+
+      if (topLayer === 'sheet') setReaderSheetOpen(false, true);
+      else if (topLayer === 'reader') closeMobileReader(true);
+      else if (topLayer === 'modal:lightbox') closeLightbox(true);
+      else if (topLayer === 'modal:mapPicker') closeMapPickerModal(true);
+      else if (topLayer === 'modal:confirm') closeConfirmDialog(true);
+      else if (topLayer === 'modal:privacy') closePrivacyModal(true);
+      else if (topLayer === 'modal:importMode') closeImportModeModal(true);
+      else if (topLayer === 'modal:saveList') closeSaveToListModal(true);
+      else if (topLayer === 'modal:picker') closePostPicker(true);
+      else if (topLayer === 'modal:timelineDetail') closeSavedDetailModal(true);
+      else if (topLayer === 'modal:edit') closeEditModal(true);
+      else if (topLayer === 'dock') setDockMode('hub', false, true);
+    });
 
     // atalhos de teclado (setas na sequencia, N para novo card, Esc para fechar modais)
     document.addEventListener('keydown', (e) => {
@@ -4699,6 +5672,7 @@
       const inField = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName);
       const anyModalOpen = [
         els.lightbox,
+        els.mobileReaderOverlay,
         els.mapPickerBackdrop,
         els.privacyModalBackdrop,
         els.confirmDialogBackdrop,
@@ -4716,7 +5690,7 @@
         }
         if ((e.key === 'n' || e.key === 'N') && !e.ctrlKey && !e.metaKey && !e.altKey) {
           e.preventDefault();
-          return setDockCollapsed(false, true);
+          return setDockMode('create', true);
         }
       }
 
@@ -4735,15 +5709,23 @@
       else if (!els.pickerModalBackdrop.classList.contains('hidden')) closePostPicker();
       else if (!els.timelineDetailBackdrop.classList.contains('hidden')) closeSavedDetailModal();
       else if (!els.editModalBackdrop.classList.contains('hidden')) closeEditModal();
-      else if (state.activeThreadId) {
+      else if (state.mobileReader.open) {
+        if (state.mobileReader.sheetOpen) setReaderSheetOpen(false);
+        else closeMobileReader();
+      } else if (state.activeThreadId) {
         state.activeThreadId = null;
         state.activeStepPostId = null;
         renderBoard();
         renderRightSidebar();
+      } else if (state.dockMode !== 'hub') {
+        setDockMode('hub');
+      } else if (state.dockHubOpen) {
+        setDockHubOpen(false);
       }
     });
 
     window.addEventListener('resize', () => {
+      syncDockForViewport();
       if (state.activeThreadId && state.activeView === 'board') requestAnimationFrame(() => drawFlowLines());
       if (state.tourActive) requestAnimationFrame(() => renderTourStep());
     });
@@ -4787,7 +5769,7 @@
     setOrderLocked(true);
     setSidebarOpen(defaultSidebarOpen);
     renderAll();
-    setDockCollapsed(localStorage.getItem(DOCK_KEY) === '1');
+    syncDockForViewport();
 
     if (localStorage.getItem(TOUR_KEY) !== '1') {
       setTimeout(() => startTour(), 380);

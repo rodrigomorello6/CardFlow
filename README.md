@@ -13,7 +13,8 @@ Mural visual **100% local no navegador** para criar cards (texto, música, image
   - **Música:** banda, letra com formatação, prévia ao colar link do YouTube e player sem cookies (`youtube-nocookie.com`).
   - **Imagem:** até 4 fotos por card com compressão automática, `Ctrl+V`, arrastar arquivo e modal de detalhes.
   - **Mapa:** busca de endereço, prévia ao vivo e mapa interativo clicável (OpenFreeMap) + link para Google Maps.
-- **Sequências visuais:** conecta cards por ordem cronológica com curvas SVG dinâmicas e **7 cores** selecionáveis.
+- **Sequências visuais:** arraste cards para a box de ligações na ordem desejada (`1 → 2 → 3`), escolha entre **7 cores** e navegue pelas curvas SVG dinâmicas.
+- **Experiência Mobile:** botão central com gesto (`←` criar card / `→` criar ligações), leitor em tela cheia com swipe e setas, gaveta puxável de comentários nos Guardados e suporte ao botão Voltar do celular.
 - **Ordem livre ou travada:** cadeado no topo alterna entre ordem fixa e reorganização por Drag & Drop (ou setas no touch).
 - **Guardados:** arquiva cópias independentes com título, fixar no topo, renomear e anotações datadas (mantidas mesmo se o card original for apagado).
 - **Backup `.zip` nativo:** exporta `data.json`, imagens reais (`imagens/`) e textos em Markdown (`listagem-md/`); importa mesclando ou substituindo tudo.

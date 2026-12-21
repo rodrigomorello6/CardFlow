@@ -341,29 +341,73 @@
     </div>
   </section>
 
-  <!-- Dock flutuante arredondado no rodapé (visível na tela Quadro) -->
-  <footer class="composer-dock" id="composerCard" aria-label="Barra de criação de cards">
-    <!-- Modo recolhido: pílula flutuante minimalista -->
-    <div class="dock-collapsed-bar hidden" id="dockCollapsedBar">
-      <button type="button" class="dock-collapsed-trigger" id="dockCollapsedTrigger">
-        <span class="dock-plus-circle" aria-hidden="true">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 5v14" /><path d="M5 12h14" />
-          </svg>
-        </span>
-        <span>Novo card (texto, música, imagem ou mapa)...</span>
-        <kbd>N</kbd>
+  <!-- Dock flutuante no rodapé: botão central com ícone do CardFlow (arraste ← Criar card | → Criar ligações) -->
+  <footer class="composer-dock is-hub" id="composerCard" aria-label="Ações de criação e ligações">
+    <!-- MODO 1: Botão central flutuante (clique para escolher ou arraste ← / →) -->
+    <div class="dock-hub" id="dockHub">
+      <button type="button" class="dock-hub-option is-left" id="dockChooseCreateBtn" title="Abrir criação de card (atalho N)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 5v14" /><path d="M5 12h14" />
+        </svg>
+        <span>Criar card</span>
       </button>
-      <div class="dock-collapsed-meta">
-        <span class="dock-col-pill hidden" id="dockCollapsedColPill"></span>
-        <span class="dock-links-pill hidden" id="dockCollapsedLinksPill"></span>
-        <button type="button" class="dock-toggle-btn" id="expandDockBtn" title="Expandir barra de criação" aria-label="Expandir barra de criação">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m18 15-6-6-6 6"/></svg>
+
+      <div class="dock-orb-track" id="dockOrbTrack">
+        <span class="dock-swipe-cue is-left" aria-hidden="true">‹</span>
+        <button
+          type="button"
+          class="dock-center-orb"
+          id="dockCenterOrb"
+          title="Clique para escolher ou arraste: ← Criar card | Criar ligações →"
+          aria-label="Abrir opções: clique ou arraste para esquerda (Criar card) ou direita (Criar ligações)"
+          aria-expanded="false"
+        >
+          <svg width="34" height="34" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <defs>
+              <linearGradient id="orbBg" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#254b58" />
+                <stop offset="100%" stop-color="#091b27" />
+              </linearGradient>
+              <linearGradient id="orbCard" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#c8eef1" />
+                <stop offset="100%" stop-color="#53828c" />
+              </linearGradient>
+            </defs>
+            <rect width="64" height="64" rx="16" fill="url(#orbBg)" />
+            <rect x="10" y="12" width="19" height="24" rx="5" stroke="url(#orbCard)" stroke-width="3.6" />
+            <rect x="35" y="28" width="19" height="24" rx="5" stroke="#f07167" stroke-width="3.6" />
+            <path d="M29 24 C34 24, 30 40, 35 40" stroke="#f0f2ef" stroke-width="3.3" stroke-linecap="round" />
+            <circle cx="29" cy="24" r="3.4" fill="#c8eef1" />
+            <circle cx="35" cy="40" r="3.4" fill="#f07167" />
+          </svg>
+          <span class="dock-orb-badge hidden" id="dockHubLinkBadge">0</span>
         </button>
+        <span class="dock-swipe-cue is-right" aria-hidden="true">›</span>
       </div>
+
+      <button type="button" class="dock-hub-option is-right" id="dockChooseLinkBtn" title="Abrir box para arrastar e ligar cards">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+        </svg>
+        <span>Criar ligações</span>
+      </button>
     </div>
 
-    <div class="composer-dock-inner" id="composerDockInner">
+    <!-- Barra compacta de recolhimento exclusiva para PC (quando o usuário recolher o dock no desktop) -->
+    <div class="desktop-collapsed-bar hidden" id="desktopCollapsedBar">
+      <button type="button" class="desktop-collapsed-trigger" id="desktopExpandDockBtn">
+        <span class="desktop-plus-dot" aria-hidden="true">+</span>
+        <span>Novo card ou arrastar para criar ligações...</span>
+        <kbd>N</kbd>
+      </button>
+      <span class="dock-switch-count hidden" id="desktopCollapsedLinkCount">0</span>
+    </div>
+
+    <!-- No PC: ambos os painéis aparecem lado a lado; no Mobile: alterna pelo botão central -->
+    <div class="dock-panels-grid" id="dockPanelsGrid">
+    <!-- MODO 2: Box de Criar Card -->
+    <div class="dock-panel hidden" id="dockCreatePanel">
       <div class="composer-left">
         <div class="composer-top-controls">
           <div class="type-switcher" role="tablist" aria-label="Tipo de card">
@@ -398,6 +442,28 @@
           </div>
 
           <span class="storage-mini" id="storageStats"></span>
+
+          <div class="dock-panel-actions">
+            <button type="button" class="dock-switch-btn" id="switchToLinkBoxBtn" title="Ir para a box de ligações">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+              </svg>
+              <span>Ligações</span>
+              <span class="dock-switch-count hidden" id="createLinkCountBadge">0</span>
+            </button>
+            <button type="button" class="dock-minimize-btn" id="collapseDockBtn" title="Recolher para o botão central" aria-label="Recolher para o botão central">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Faixa discreta se já houver cards na box de ligações -->
+        <div class="create-linked-banner hidden" id="createLinkedBanner">
+          <span class="create-linked-dot" id="createLinkedDot" aria-hidden="true"></span>
+          <span id="createLinkedText"></span>
+          <button type="button" class="composer-inline-btn" id="editCreateLinksBtn">Ver ordem</button>
+          <button type="button" class="composer-clear-btn" id="clearCreateLinksBtn" title="Desvincular fila">&times;</button>
         </div>
 
         <!-- Superfície unificada e arredondada para digitação -->
@@ -495,30 +561,55 @@
           </div>
         </div>
       </div>
+    </div>
 
-      <!-- FINAL DA BARRA: Conectar este novo card a uma sequência -->
-      <div class="composer-right">
-        <div class="composer-rects-header">
-          <div class="composer-rects-title-wrap">
-            <span class="flow-dot" aria-hidden="true"></span>
-            <span class="rects-title">Conectar cards</span>
-            <span class="rects-sub" id="composerLinksHint">Monte uma sequência (opcional)</span>
-          </div>
-          <button type="button" class="dock-minimize-btn" id="collapseDockBtn" title="Recolher barra para ver mais do quadro" aria-label="Recolher barra">
+    <!-- MODO 3: Box de Criar Ligações (arraste cards do Quadro na ordem do fio) -->
+    <div class="dock-panel hidden" id="dockLinkPanel">
+      <div class="link-panel-header">
+        <div class="composer-rects-title-wrap">
+          <span class="flow-dot" id="linkPanelFlowDot" aria-hidden="true"></span>
+          <span class="rects-title">Criar ligações</span>
+          <span class="rects-sub" id="composerLinksHint">Arraste cards do Quadro para a box na ordem do fio (ou clique em Escolher)</span>
+        </div>
+        <div class="dock-panel-actions">
+          <button type="button" class="dock-switch-btn" id="switchToCreateBoxBtn" title="Ir para criação de card">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 5v14" /><path d="M5 12h14" />
+            </svg>
+            <span>Criar card</span>
+          </button>
+          <button type="button" class="dock-minimize-btn" id="collapseLinkDockBtn" title="Recolher para o botão central" aria-label="Recolher para o botão central">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg>
           </button>
         </div>
-        <div class="composer-thread-box" id="composerThreadBox">
-          <div class="composer-selected-chips" id="composerSelectedChips"></div>
-          <button type="button" class="composer-pick-btn" id="openComposerPickerBtn">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
-              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
-            </svg>
-            <span id="openComposerPickerLabel">Escolher cards para conectar</span>
+      </div>
+
+      <!-- Zona onde o usuário solta cards do Quadro e reordena na sequência desejada -->
+      <div class="link-drop-zone" id="composerThreadBox" aria-label="Solte aqui os cards para ligar em sequência">
+        <div class="composer-selected-chips" id="composerSelectedChips"></div>
+      </div>
+
+      <div class="link-panel-footer">
+        <div class="link-color-group">
+          <span class="picker-color-label">Cor do fio:</span>
+          <div class="picker-color-swatches" id="dockLinkColorSwatches" role="radiogroup" aria-label="Escolher cor do fio"></div>
+          <span class="picker-color-name" id="dockLinkColorName"></span>
+        </div>
+
+        <div class="link-panel-btns">
+          <button type="button" class="secondary-btn btn-sm hidden" id="clearLinkBoxBtn">Limpar</button>
+          <button type="button" class="secondary-btn btn-sm" id="openComposerPickerBtn">
+            <span id="openComposerPickerLabel">Escolher na lista</span>
+          </button>
+          <button type="button" class="secondary-btn btn-sm hidden" id="createCardWithLinkBtn" title="Criar um novo card que entra no final desta sequência">
+            + Novo card aqui
+          </button>
+          <button type="button" class="publish-btn btn-sm" id="applyLinkNowBtn" disabled>
+            Ligar cards
           </button>
         </div>
       </div>
+    </div>
     </div>
 
     <div class="drop-overlay hidden" id="dropOverlay">
@@ -999,6 +1090,113 @@
         <button type="button" class="publish-btn" id="okPrivacyModalBtn">Entendi</button>
       </div>
     </div>
+  </div>
+
+  <!-- Leitor Mobile em Tela Cheia (Sequências do Quadro e Itens em Guardados com swipe + Bottom Sheet de comentários) -->
+  <div class="mobile-reader-overlay hidden" id="mobileReaderOverlay" role="dialog" aria-modal="true" aria-labelledby="mobileReaderTitle">
+    <header class="mobile-reader-header">
+      <div class="mobile-reader-head-left">
+        <span class="mobile-reader-dot" id="mobileReaderColorDot" aria-hidden="true"></span>
+        <div class="mobile-reader-titles">
+          <h2 class="mobile-reader-title" id="mobileReaderTitle">Sequência</h2>
+          <span class="mobile-reader-counter" id="mobileReaderCounter">1 / 1</span>
+        </div>
+      </div>
+      <div class="mobile-reader-head-actions">
+        <!-- Botão Guardar (exibido quando abrindo uma sequência do Quadro) -->
+        <button type="button" class="icon-btn hidden" id="mobileReaderSaveBtn" title="Guardar sequência com título" aria-label="Guardar sequência">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" />
+          </svg>
+        </button>
+
+        <!-- Menu compacto ⋮ (exibido quando abrindo um item dos Guardados: Fixar / Renomear / Excluir) -->
+        <div class="reader-more-wrap hidden" id="mobileReaderMoreWrap">
+          <button type="button" class="icon-btn" id="mobileReaderMoreBtn" title="Opções do item guardado" aria-label="Opções do item guardado" aria-expanded="false">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="5" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="12" cy="19" r="1" />
+            </svg>
+          </button>
+          <div class="more-menu-dropdown hidden" id="mobileReaderMoreMenu" role="menu">
+            <button type="button" class="more-menu-item" id="readerPinBtn" role="menuitem">
+              <span id="readerPinLabel">Fixar no topo</span>
+            </button>
+            <button type="button" class="more-menu-item" id="readerRenameBtn" role="menuitem">
+              <span>Renomear título</span>
+            </button>
+            <div class="more-menu-divider"></div>
+            <button type="button" class="more-menu-item is-danger" id="readerDeleteBtn" role="menuitem">
+              <span>Excluir dos Guardados</span>
+            </button>
+          </div>
+        </div>
+
+        <button type="button" class="icon-btn mobile-reader-close" id="closeMobileReaderBtn" title="Fechar" aria-label="Fechar leitor">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M18 6 6 18" /><path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Barra rápida de renomear (quando escolher Renomear no menu ⋮ do leitor de Guardados) -->
+    <div class="mobile-reader-rename-row hidden" id="mobileReaderRenameRow">
+      <input id="mobileReaderRenameInput" type="text" maxlength="160" placeholder="Novo título..." />
+      <button type="button" class="publish-btn btn-sm" id="mobileReaderRenameSaveBtn">Salvar</button>
+      <button type="button" class="secondary-btn btn-sm" id="mobileReaderRenameCancelBtn">Cancelar</button>
+    </div>
+
+    <!-- Palco principal: card completo + setas laterais + gesto swipe -->
+    <div class="mobile-reader-stage" id="mobileReaderStage">
+      <button type="button" class="reader-arrow-btn is-prev" id="mobileReaderPrevBtn" title="Card anterior" aria-label="Card anterior">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="m15 18-6-6 6-6" />
+        </svg>
+      </button>
+
+      <div class="mobile-reader-card-viewport" id="mobileReaderCardViewport">
+        <div class="mobile-reader-card-host" id="mobileReaderCardHost"></div>
+      </div>
+
+      <button type="button" class="reader-arrow-btn is-next" id="mobileReaderNextBtn" title="Próximo card" aria-label="Próximo card">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="m9 18 6-6-6-6" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="mobile-reader-dots hidden" id="mobileReaderDots" aria-hidden="true"></div>
+
+    <!-- Fundo escurecido atrás da gaveta de comentários quando expandida -->
+    <div class="reader-sheet-backdrop hidden" id="readerSheetBackdrop"></div>
+
+    <!-- Barra retangular arredondada no rodapé (Bottom Sheet de comentários/anotações nos Guardados) -->
+    <section class="reader-comments-sheet hidden" id="readerCommentsSheet" aria-label="Comentários e anotações">
+      <div class="reader-sheet-handle" id="readerSheetHandle" role="button" tabindex="0" aria-expanded="false">
+        <span class="reader-sheet-pill" aria-hidden="true"></span>
+        <div class="reader-sheet-bar-row">
+          <span class="reader-sheet-title">
+            Comentários <span class="reader-sheet-count" id="readerSheetCount">0</span>
+          </span>
+          <span class="reader-sheet-hint" id="readerSheetHint">Puxe para cima ↑</span>
+        </div>
+      </div>
+      <div class="reader-sheet-body" id="readerSheetBody">
+        <div class="reader-sheet-list" id="readerSheetList"></div>
+        <div class="reader-sheet-form">
+          <div class="md-toolbar" data-md-target="readerSheetInput" role="toolbar" aria-label="Formatação de comentário">
+            <button type="button" class="md-btn" data-md="bold"><strong>Negrito</strong></button>
+            <button type="button" class="md-btn" data-md="italic"><em>Itálico</em></button>
+            <button type="button" class="md-btn" data-md="ul">• Lista</button>
+            <button type="button" class="md-btn" data-md="check">☑ Checklist</button>
+          </div>
+          <div class="reader-sheet-input-row">
+            <textarea id="readerSheetInput" rows="2" placeholder="Escreva um comentário ou anotação..."></textarea>
+            <button type="button" class="publish-btn btn-sm" id="readerSheetSaveBtn">Comentar</button>
+          </div>
+        </div>
+      </div>
+    </section>
   </div>
 
   <!-- Tour Guiado Interativo com Spotlight (1ª visita ou via ⋮ -> Ver tutorial) -->
