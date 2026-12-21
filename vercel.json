@@ -12,7 +12,13 @@
       ]
     },
     {
-      "source": "/(styles\\.css|app\\.js|zip\\.js|favicon\\.svg|og-cover\\.jpg)",
+      "source": "/(styles\\.css|app\\.js|zip\\.js)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }
+      ]
+    },
+    {
+      "source": "/(favicon\\.svg|og-cover\\.jpg)",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=3600, must-revalidate" }
       ]
