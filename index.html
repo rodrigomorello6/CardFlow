@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CardFlow — Quadro de Cards, Sequências & Guardados</title>
+  <meta
+    name="description"
+    content="Organize textos, checklists, músicas com YouTube, imagens e mapas em cards visuais conectados por sequências. 100% salvo no navegador, com exportação e importação em .zip."
+  />
+  <meta name="theme-color" content="#091b27" />
+  <!-- Open Graph / Social Preview -->
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="CardFlow — Estudos, Lembretes & Momentos em Cards" />
+  <meta
+    property="og:description"
+    content="Mural visual interativo de cards conectados por sequências. 100% privado no navegador, leve e com backup completo em .zip."
+  />
+  <meta property="og:image" content="/og-cover.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="CardFlow — Estudos, Lembretes & Momentos em Cards" />
+  <meta
+    name="twitter:description"
+    content="Mural visual interativo de cards conectados por sequências. 100% privado no navegador com backup em .zip."
+  />
+  <meta name="twitter:image" content="/og-cover.jpg" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Barra superior compacta -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="34" height="34" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="brandBg" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#254b58" />
+                <stop offset="100%" stop-color="#091b27" />
+              </linearGradient>
+              <linearGradient id="brandCard" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#c8eef1" />
+                <stop offset="100%" stop-color="#53828c" />
+              </linearGradient>
+            </defs>
+            <rect width="64" height="64" rx="16" fill="url(#brandBg)" />
+            <rect x="10" y="12" width="19" height="24" rx="5" stroke="url(#brandCard)" stroke-width="3.4" />
+            <rect x="35" y="28" width="19" height="24" rx="5" stroke="#f07167" stroke-width="3.4" />
+            <path d="M29 24 C34 24, 30 40, 35 40" stroke="#f0f2ef" stroke-width="3.2" stroke-linecap="round" />
+            <circle cx="29" cy="24" r="3.2" fill="#c8eef1" />
+            <circle cx="35" cy="40" r="3.2" fill="#f07167" />
+          </svg>
+        </div>
+        <div>
+          <span class="brand-title">CardFlow</span>
+          <span class="brand-subtitle">Estudos, lembretes & momentos</span>
+        </div>
+      </div>
+
+      <!-- Alternador entre Quadro (mesa do dia a dia) e Guardados (arquivo permanente) -->
+      <nav class="view-switcher" id="viewSwitcher" aria-label="Alternar tela">
+        <button type="button" class="view-tab active" data-view="board" aria-pressed="true">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect width="7" height="7" x="3" y="3" rx="1" />
+            <rect width="7" height="7" x="14" y="3" rx="1" />
+            <rect width="7" height="7" x="14" y="14" rx="1" />
+            <rect width="7" height="7" x="3" y="14" rx="1" />
+          </svg>
+          <span>Quadro</span>
+        </button>
+        <button type="button" class="view-tab" id="savedViewTab" data-view="timeline" aria-pressed="false">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" />
+          </svg>
+          <span>Guardados</span>
+          <span class="view-tab-count hidden" id="savedNavCount">0</span>
+        </button>
+      </nav>
+
+      <div class="search-box">
+        <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8" />
+          <path d="m21 21-4.3-4.3" />
+        </svg>
+        <input
+          id="searchInput"
+          type="search"
+          placeholder="Buscar por data, título, texto, banda ou endereço..."
+          autocomplete="off"
+        />
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" id="orderLockBtn" class="topbar-btn subtle lock-toggle-btn" title="Destravar para mover e reordenar os cards" aria-pressed="true">
+          <svg class="icon-lock-closed" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          </svg>
+          <svg class="icon-lock-open hidden" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/>
+          </svg>
+          <span id="orderLockLabel">Ordem fixa</span>
+        </button>
+
+        <button type="button" id="sortOrderBtn" class="topbar-btn subtle" title="Alternar ordem por data">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m3 16 4 4 4-4" /><path d="M7 20V4" />
+            <path d="m21 8-4-4-4 4" /><path d="M17 4v16" />
+          </svg>
+          <span id="sortOrderLabel">Mais recentes</span>
+        </button>
+
+        <button
+          id="sidebarToggleBtn"
+          class="icon-btn"
+          type="button"
+          title="Abrir/fechar painel lateral de sequências e guardados"
+          aria-label="Abrir/fechar painel lateral"
+          aria-pressed="true"
+        >
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/>
+          </svg>
+        </button>
+
+        <button
+          id="themeToggle"
+          class="icon-btn"
+          type="button"
+          title="Alternar tema claro/escuro"
+          aria-label="Alternar tema claro/escuro"
+        >
+          <svg class="icon-sun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2" /><path d="M12 20v2" />
+            <path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" />
+            <path d="M2 12h2" /><path d="M20 12h2" />
+            <path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" />
+          </svg>
+          <svg class="icon-moon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+          </svg>
+        </button>
+
+        <!-- Menu secundário (Backup .zip, Tutorial, Exemplos, Limpar tudo e Armazenamento) -->
+        <div class="more-menu-wrap">
+          <button
+            id="moreMenuBtn"
+            class="icon-btn"
+            type="button"
+            title="Backup (.zip), tutorial e opções"
+            aria-label="Mais opções e backup"
+            aria-haspopup="menu"
+            aria-expanded="false"
+          >
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="5" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="12" cy="19" r="1" />
+            </svg>
+          </button>
+          <div class="more-menu-dropdown hidden" id="moreMenuDropdown" role="menu">
+            <button type="button" class="more-menu-item" id="exportBackupBtn" role="menuitem">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" x2="12" y1="15" y2="3" />
+              </svg>
+              <span>Exportar backup (.zip)</span>
+            </button>
+            <button type="button" class="more-menu-item" id="importBackupBtn" role="menuitem">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" x2="12" y1="3" y2="15" />
+              </svg>
+              <span>Importar backup (.zip / .json)</span>
+            </button>
+            <input type="file" id="importBackupInput" accept=".zip,application/zip,application/json,.json" class="hidden" />
+            <button type="button" class="more-menu-item" id="openTourBtn" role="menuitem">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>
+              </svg>
+              <span>Ver tutorial</span>
+            </button>
+            <button type="button" class="more-menu-item" id="openPrivacyModalBtn" role="menuitem">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              </svg>
+              <span>Privacidade &amp; LGPD</span>
+            </button>
+            <div class="more-menu-divider"></div>
+            <button type="button" class="more-menu-item" id="resetDemoBtn" role="menuitem">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" />
+              </svg>
+              <span>Restaurar exemplos…</span>
+            </button>
+            <button type="button" class="more-menu-item danger" id="clearAllDataBtn" role="menuitem">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+              </svg>
+              <span>Começar do zero…</span>
+            </button>
+            <div class="more-menu-divider"></div>
+            <div class="more-menu-storage" id="moreMenuStorageInfo">
+              <strong>100% salvo neste navegador</strong>
+              <span>Seus dados ficam privados no dispositivo</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Faixa de status e navegação quando uma sequência está ativa no Quadro -->
+  <section class="flow-banner hidden" id="flowBanner" aria-live="polite">
+    <div class="flow-banner-inner">
+      <div class="flow-banner-info">
+        <span class="flow-pulse" aria-hidden="true"></span>
+        <div class="flow-banner-text">
+          <strong id="flowBannerTitle">Sequência ativa</strong>
+          <span id="flowBannerMeta">Use ← → para navegar ou Esc para sair</span>
+        </div>
+      </div>
+      <div class="flow-banner-actions">
+        <div class="flow-step-nav" id="flowStepNav" role="group" aria-label="Navegar pelos cards da sequência">
+          <button type="button" id="flowPrevBtn" class="flow-nav-btn" title="Card anterior (Seta esquerda)" aria-label="Card anterior">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+            <span>Anterior</span>
+          </button>
+          <span class="flow-step-counter" id="flowStepCounter">1 / 1</span>
+          <button type="button" id="flowNextBtn" class="flow-nav-btn" title="Próximo card (Seta direita)" aria-label="Próximo card">
+            <span>Próximo</span>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+        </div>
+        <button type="button" id="saveThreadToListBtn" class="flow-mood-btn">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" />
+          </svg>
+          <span>Guardar sequência</span>
+        </button>
+        <button type="button" id="editActiveFlowBtn" class="flow-action-btn">
+          Editar conexões
+        </button>
+        <button type="button" id="clearFlowBtn" class="flow-close-btn">
+          Sair (Esc)
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TELA 1: Quadro de Cards + Painel Lateral Direito (Sequências & Guardados) -->
+  <div class="board-workspace" id="boardWorkspace">
+    <main class="kanban-viewport" id="kanbanViewport" aria-label="Quadro de cards">
+      <div class="board-filter-bar" id="boardFilterBar">
+        <div class="board-type-filters" id="boardTypeFilters" role="group" aria-label="Filtrar cards por tipo">
+          <button type="button" class="board-filter-pill active" data-board-filter="todos">
+            Todos <span class="filter-pill-count" id="boardCountTodos">0</span>
+          </button>
+          <button type="button" class="board-filter-pill" data-board-filter="nota">
+            Texto <span class="filter-pill-count" id="boardCountTexto">0</span>
+          </button>
+          <button type="button" class="board-filter-pill" data-board-filter="letra">
+            Música <span class="filter-pill-count" id="boardCountMusica">0</span>
+          </button>
+          <button type="button" class="board-filter-pill" data-board-filter="imagem">
+            Imagem <span class="filter-pill-count" id="boardCountImagem">0</span>
+          </button>
+          <button type="button" class="board-filter-pill" data-board-filter="mapa">
+            Mapa <span class="filter-pill-count" id="boardCountMapa">0</span>
+          </button>
+          <span class="filter-divider" aria-hidden="true"></span>
+          <button type="button" class="board-filter-pill" data-board-filter="em_fio">
+            Conectados <span class="filter-pill-count" id="boardCountFios">0</span>
+          </button>
+        </div>
+        <div class="drag-mode-banner hidden" id="dragModeBanner">
+          <span>Modo mover ativo — arraste os cards (ou use ← → no celular) para mudar a ordem no Quadro. As sequências mantêm sua ordem própria.</span>
+          <button type="button" class="drag-lock-inline-btn" id="inlineLockBtn">Fixar ordem</button>
+        </div>
+      </div>
+
+      <div class="kanban-track" id="kanbanTrack">
+        <svg class="flow-svg-layer" id="flowSvgLayer" aria-hidden="true"></svg>
+        <div class="cards-board-grid" id="kanbanColumns"></div>
+      </div>
+    </main>
+
+    <!-- Painel lateral direito recolhível: Sequências & Guardados -->
+    <aside class="right-sidebar" id="rightSidebar" aria-label="Painel de sequências e guardados">
+      <div class="sidebar-header">
+        <span class="sidebar-title">Organização</span>
+        <button type="button" class="icon-btn-sm" id="closeSidebarBtn" title="Recolher painel lateral" aria-label="Recolher painel lateral">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
+      </div>
+      <div class="sidebar-body">
+        <section class="sidebar-section">
+          <div class="sidebar-section-head">
+            <span>Sequências no Quadro</span>
+            <span class="sidebar-badge" id="sidebarThreadsCount">0</span>
+          </div>
+          <div class="sidebar-list" id="sidebarThreadsList"></div>
+        </section>
+        <section class="sidebar-section">
+          <div class="sidebar-section-head">
+            <span>Guardados</span>
+            <span class="sidebar-badge" id="sidebarSavedCount">0</span>
+          </div>
+          <div class="sidebar-list" id="sidebarSavedList"></div>
+        </section>
+      </div>
+    </aside>
+  </div>
+
+  <!-- TELA 2: Guardados (cópias independentes com título, fixar no topo e anotações) -->
+  <section class="timeline-viewport hidden" id="timelineViewport" aria-label="Coleções e cards guardados">
+    <div class="timeline-container">
+      <div class="timeline-header">
+        <div>
+          <h1 class="timeline-title">Guardados</h1>
+          <p class="timeline-subtitle">
+            Seus estudos, lembretes e momentos arquivados com título. Tudo que está aqui continua salvo mesmo se você apagar os cards do Quadro.
+          </p>
+        </div>
+        <div class="timeline-date-filters">
+          <label class="date-filter-field">
+            <span>De</span>
+            <input type="date" id="timelineDateFrom" />
+          </label>
+          <label class="date-filter-field">
+            <span>Até</span>
+            <input type="date" id="timelineDateTo" />
+          </label>
+          <button type="button" id="timelineClearDatesBtn" class="secondary-btn hidden">Limpar</button>
+        </div>
+      </div>
+
+      <!-- Lista de itens guardados (Fixados no topo + Cronológica por dia) -->
+      <div class="timeline-list" id="timelineList" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- Dock flutuante arredondado no rodapé (visível na tela Quadro) -->
+  <footer class="composer-dock" id="composerCard" aria-label="Barra de criação de cards">
+    <!-- Modo recolhido: pílula flutuante minimalista -->
+    <div class="dock-collapsed-bar hidden" id="dockCollapsedBar">
+      <button type="button" class="dock-collapsed-trigger" id="dockCollapsedTrigger">
+        <span class="dock-plus-circle" aria-hidden="true">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 5v14" /><path d="M5 12h14" />
+          </svg>
+        </span>
+        <span>Novo card (texto, música, imagem ou mapa)...</span>
+        <kbd>N</kbd>
+      </button>
+      <div class="dock-collapsed-meta">
+        <span class="dock-col-pill hidden" id="dockCollapsedColPill"></span>
+        <span class="dock-links-pill hidden" id="dockCollapsedLinksPill"></span>
+        <button type="button" class="dock-toggle-btn" id="expandDockBtn" title="Expandir barra de criação" aria-label="Expandir barra de criação">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m18 15-6-6-6 6"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="composer-dock-inner" id="composerDockInner">
+      <div class="composer-left">
+        <div class="composer-top-controls">
+          <div class="type-switcher" role="tablist" aria-label="Tipo de card">
+            <button type="button" class="type-tab active" data-type="nota" role="tab" aria-selected="true">
+              Texto
+            </button>
+            <button type="button" class="type-tab" data-type="letra" role="tab" aria-selected="false">
+              Música
+            </button>
+            <button type="button" class="type-tab" data-type="imagem" role="tab" aria-selected="false">
+              Imagem
+            </button>
+            <button type="button" class="type-tab" data-type="mapa" role="tab" aria-selected="false">
+              Mapa
+            </button>
+          </div>
+
+          <!-- Ferramentas de imagem (visíveis apenas no modo Imagem) -->
+          <div class="composer-image-tools hidden" id="composerImageTools">
+            <input id="imageFileInput" type="file" accept="image/*" multiple class="hidden" />
+            <button type="button" id="attachImageBtn" class="tool-btn" title="Anexar imagem ou usar Ctrl+V">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
+                <circle cx="9" cy="9" r="2" />
+                <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
+              </svg>
+              <span>Anexar</span>
+            </button>
+            <span class="paste-hint" title="Cole prints diretamente com Ctrl+V">
+              <kbd>Ctrl</kbd>+<kbd>V</kbd>
+            </span>
+          </div>
+
+          <span class="storage-mini" id="storageStats"></span>
+        </div>
+
+        <!-- Superfície unificada e arredondada para digitação -->
+        <div class="composer-surface">
+          <div class="composer-fields-stack" id="composerMetaFields">
+            <!-- Bloco de Mapa (100% largura, com busca, sugestões e prévia do local) -->
+            <div class="composer-map-block hidden" id="composerMapBlock">
+              <div class="composer-field">
+                <span class="composer-field-label">Endereço ou local *</span>
+                <div class="composer-map-input-row">
+                  <input
+                    id="mapAddressInput"
+                    type="text"
+                    placeholder="Ex: Parque Ibirapuera, São Paulo ou busque um lugar..."
+                    maxlength="220"
+                    autocomplete="off"
+                  />
+                  <button type="button" class="composer-inline-btn" id="composerSearchMapBtn" title="Buscar endereço">
+                    Buscar
+                  </button>
+                  <button type="button" class="composer-inline-btn is-accent" id="openComposerMapPickerBtn" title="Abrir mapa interativo para clicar no ponto exato">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+                      <circle cx="12" cy="10" r="3" />
+                    </svg>
+                    <span>Escolher no mapa</span>
+                  </button>
+                </div>
+                <div class="map-suggestions hidden" id="composerMapSuggestions" role="listbox"></div>
+              </div>
+              <div class="media-preview-slot hidden" id="composerMapPreview" aria-live="polite"></div>
+            </div>
+
+            <!-- Linha de Banda + Título (em Música divide em 2 colunas largas; nos outros modos Título ocupa 100%) -->
+            <div class="composer-field-row" id="composerTitleRow">
+              <label class="composer-field hidden" id="composerArtistField" for="musicArtistInput">
+                <span class="composer-field-label">Banda / Artista</span>
+                <input id="musicArtistInput" type="text" placeholder="Nome da banda ou artista" maxlength="120" />
+              </label>
+              <label class="composer-field composer-field-grow" id="composerTitleField" for="postTitleInput">
+                <span class="composer-field-label" id="composerTitleLabel">Título (opcional)</span>
+                <input id="postTitleInput" type="text" placeholder="Título (opcional)" maxlength="140" />
+              </label>
+            </div>
+
+            <!-- Bloco de YouTube (100% largura + prévia instantânea antes de publicar) -->
+            <div class="composer-youtube-block hidden" id="composerYoutubeBlock">
+              <div class="composer-field">
+                <div class="composer-field-head">
+                  <span class="composer-field-label">Link do YouTube (opcional)</span>
+                  <span class="yt-status-badge hidden" id="composerYoutubeStatus"></span>
+                </div>
+                <div class="composer-input-with-clear">
+                  <input
+                    id="musicYoutubeInput"
+                    type="url"
+                    placeholder="Cole o link aqui: https://www.youtube.com/watch?v=... ou youtu.be/..."
+                    maxlength="300"
+                    autocomplete="off"
+                  />
+                  <button type="button" class="composer-clear-btn hidden" id="clearComposerYoutubeBtn" title="Limpar link" aria-label="Limpar link">&times;</button>
+                </div>
+              </div>
+              <div class="media-preview-slot hidden" id="composerYoutubePreview" aria-live="polite"></div>
+            </div>
+          </div>
+
+          <!-- Mini barra de formatação simples (sem jargão técnico) -->
+          <div class="md-toolbar" id="composerMdToolbar" data-md-target="postContentInput" role="toolbar" aria-label="Formatação de texto">
+            <button type="button" class="md-btn" data-md="bold" title="Deixar em negrito"><strong>Negrito</strong></button>
+            <button type="button" class="md-btn" data-md="italic" title="Deixar em itálico"><em>Itálico</em></button>
+            <button type="button" class="md-btn" data-md="heading" title="Inserir subtítulo">Título</button>
+            <button type="button" class="md-btn" data-md="ul" title="Criar lista com pontos">• Lista</button>
+            <button type="button" class="md-btn" data-md="check" title="Criar lista com caixas para marcar">☑ Checklist</button>
+            <button type="button" class="md-btn" data-md="code" title="Destacar termo ou código">Destaque</button>
+          </div>
+
+          <div class="composer-input-row">
+            <div class="input-stack">
+              <textarea
+                id="postContentInput"
+                rows="2"
+                placeholder="Escreva sua nota, lista ou lembrete... (Ctrl+Enter para publicar)"
+              ></textarea>
+              <div class="preview-grid hidden" id="imagePreviewGrid" aria-live="polite"></div>
+            </div>
+
+            <button type="button" id="publishBtn" class="publish-btn" title="Publicar card (Ctrl+Enter)">
+              <span>Publicar</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m22 2-7 20-4-9-9-4Z" />
+                <path d="M22 2 11 13" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- FINAL DA BARRA: Conectar este novo card a uma sequência -->
+      <div class="composer-right">
+        <div class="composer-rects-header">
+          <div class="composer-rects-title-wrap">
+            <span class="flow-dot" aria-hidden="true"></span>
+            <span class="rects-title">Conectar cards</span>
+            <span class="rects-sub" id="composerLinksHint">Monte uma sequência (opcional)</span>
+          </div>
+          <button type="button" class="dock-minimize-btn" id="collapseDockBtn" title="Recolher barra para ver mais do quadro" aria-label="Recolher barra">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+        </div>
+        <div class="composer-thread-box" id="composerThreadBox">
+          <div class="composer-selected-chips" id="composerSelectedChips"></div>
+          <button type="button" class="composer-pick-btn" id="openComposerPickerBtn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+            </svg>
+            <span id="openComposerPickerLabel">Escolher cards para conectar</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="drop-overlay hidden" id="dropOverlay">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+        <polyline points="17 8 12 3 7 8" />
+        <line x1="12" x2="12" y1="3" y2="15" />
+      </svg>
+      <span>Solte a imagem para anexar ao novo card</span>
+    </div>
+  </footer>
+
+  <!-- MODAL: Guardar card ou sequência em Guardados (cópia independente com Título) -->
+  <div class="modal-backdrop hidden" id="saveListModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="saveListModalTitle">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <div>
+          <h2 id="saveListModalTitle">Guardar com título</h2>
+          <p class="modal-subtitle" id="saveListModalSubtitle">
+            Fica protegido na aba Guardados mesmo se você apagar os cards do Quadro depois.
+          </p>
+        </div>
+        <button type="button" class="icon-btn" id="closeSaveListModalBtn" aria-label="Fechar">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 6 6 18" /><path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="field-group hidden" id="saveScopeGroup">
+          <label>O que deseja guardar?</label>
+          <div class="save-scope-switcher" id="saveScopeSwitcher">
+            <button type="button" class="save-scope-btn active" data-save-scope="thread" id="saveScopeThreadBtn">Sequência inteira</button>
+            <button type="button" class="save-scope-btn" data-save-scope="single" id="saveScopeSingleBtn">Apenas este card</button>
+          </div>
+        </div>
+        <div class="field-group">
+          <label for="saveListTitleInput">Título nos Guardados *</label>
+          <input
+            id="saveListTitleInput"
+            type="text"
+            placeholder="Ex: Resumo de Grafos, Lembretes da semana, Viagem..."
+            maxlength="160"
+            autocomplete="off"
+          />
+        </div>
+        <div class="save-preview-info" id="saveListPreviewInfo"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="secondary-btn" id="cancelSaveListBtn">Cancelar</button>
+        <button type="button" class="publish-btn" id="confirmSaveListBtn">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Detalhe do Item Guardado (Cards enfileirados + Anotações simples) -->
+  <div class="modal-backdrop hidden" id="timelineDetailBackdrop" role="dialog" aria-modal="true" aria-labelledby="timelineDetailTitle">
+    <div class="modal-card modal-wide modal-tall">
+      <div class="modal-header">
+        <div class="saved-detail-head-left">
+          <div class="saved-title-row" id="savedTitleViewRow">
+            <h2 id="timelineDetailTitle">Item guardado</h2>
+            <button type="button" class="icon-btn-sm" id="startRenameSavedBtn" title="Renomear título" aria-label="Renomear título">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
+              </svg>
+            </button>
+          </div>
+          <div class="saved-rename-row hidden" id="savedRenameRow">
+            <input id="savedRenameInput" type="text" maxlength="160" placeholder="Novo título..." />
+            <button type="button" class="publish-btn btn-sm" id="confirmRenameSavedBtn">Salvar</button>
+            <button type="button" class="secondary-btn btn-sm" id="cancelRenameSavedBtn">Cancelar</button>
+          </div>
+          <p class="modal-subtitle" id="timelineDetailSubtitle"></p>
+        </div>
+        <div class="saved-detail-head-actions">
+          <button type="button" class="secondary-btn btn-sm pin-toggle-btn" id="detailPinSavedBtn" title="Fixar no topo dos Guardados">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>
+            </svg>
+            <span id="detailPinSavedLabel">Fixar no topo</span>
+          </button>
+          <button type="button" class="secondary-btn btn-sm danger-outline-btn" id="detailDeleteSavedBtn" title="Excluir permanentemente dos Guardados">
+            Excluir
+          </button>
+          <button type="button" class="icon-btn" id="closeTimelineDetailBtn" aria-label="Fechar">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M18 6 6 18" /><path d="m6 6 12 12" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="modal-body timeline-detail-body">
+        <!-- Cards guardados enfileirados (cópia fiel independente) -->
+        <div class="lined-cards-section">
+          <div class="lined-cards-label" id="savedCardsCountLabel">Cards guardados</div>
+          <div class="lined-cards-row" id="timelineDetailCards"></div>
+        </div>
+
+        <!-- Anotações simples datadas -->
+        <section class="reflection-section" aria-label="Anotações sobre este item">
+          <div class="reflection-section-header">
+            <h3>Anotações</h3>
+            <span class="reflection-hint">Adicione observações, revisões de estudo ou lembretes extras sobre este item</span>
+          </div>
+
+          <div class="reflection-history" id="reflectionHistory"></div>
+
+          <div class="reflection-form" id="reflectionForm">
+            <div class="md-toolbar" data-md-target="reflectionTextInput" role="toolbar" aria-label="Formatação de anotação">
+              <button type="button" class="md-btn" data-md="bold" title="Deixar em negrito"><strong>Negrito</strong></button>
+              <button type="button" class="md-btn" data-md="italic" title="Deixar em itálico"><em>Itálico</em></button>
+              <button type="button" class="md-btn" data-md="ul" title="Criar lista">• Lista</button>
+              <button type="button" class="md-btn" data-md="check" title="Criar checklist">☑ Checklist</button>
+              <button type="button" class="md-btn" data-md="code" title="Destacar termo">Destaque</button>
+            </div>
+            <textarea
+              id="reflectionTextInput"
+              rows="3"
+              placeholder="Escreva uma anotação... (Ctrl+Enter para salvar)"
+            ></textarea>
+            <div class="reflection-form-actions">
+              <button type="button" id="saveReflectionBtn" class="publish-btn">
+                Salvar anotação
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal ampliado para escolher quais cards entram em uma sequência -->
+  <div class="modal-backdrop hidden" id="pickerModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="pickerModalTitle">
+    <div class="modal-card picker-modal">
+      <div class="modal-header">
+        <div>
+          <h2 id="pickerModalTitle">Escolher cards para a sequência</h2>
+          <p class="modal-subtitle" id="pickerModalSubtitle">Marque os cards que pertencem ao mesmo assunto — eles serão ligados por ordem de data</p>
+        </div>
+        <button type="button" class="icon-btn" id="closePickerModalBtn" aria-label="Fechar">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 6 6 18" /><path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="picker-controls">
+        <div class="picker-search-wrap">
+          <svg class="picker-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.3-4.3" />
+          </svg>
+          <input
+            id="pickerSearchInput"
+            type="search"
+            placeholder="Pesquisar por data (ex: 21/12), título, banda, endereço ou trecho..."
+            autocomplete="off"
+          />
+        </div>
+        <div class="picker-filter-bar" id="pickerFilterBar" role="group" aria-label="Filtrar cards por tipo">
+          <button type="button" class="picker-filter-btn active" data-picker-filter="todos">
+            Todos <span class="picker-filter-count" id="pickerCountTodos">0</span>
+          </button>
+          <button type="button" class="picker-filter-btn" data-picker-filter="texto">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 20h9" /><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+            </svg>
+            Texto <span class="picker-filter-count" id="pickerCountTexto">0</span>
+          </button>
+          <button type="button" class="picker-filter-btn" data-picker-filter="musica">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" />
+            </svg>
+            Música <span class="picker-filter-count" id="pickerCountMusica">0</span>
+          </button>
+          <button type="button" class="picker-filter-btn" data-picker-filter="imagens">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect width="18" height="18" x="3" y="3" rx="2" ry="2" /><circle cx="9" cy="9" r="2" /><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
+            </svg>
+            Imagens <span class="picker-filter-count" id="pickerCountImagens">0</span>
+          </button>
+          <button type="button" class="picker-filter-btn" data-picker-filter="mapa">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" /><circle cx="12" cy="10" r="3" />
+            </svg>
+            Mapa <span class="picker-filter-count" id="pickerCountMapa">0</span>
+          </button>
+        </div>
+        <div class="picker-color-row">
+          <div class="picker-color-left">
+            <span class="picker-color-label">Cor da linha:</span>
+            <div class="picker-color-swatches" id="pickerColorSwatches" role="radiogroup" aria-label="Escolher cor da linha da sequência"></div>
+          </div>
+          <span class="picker-color-name" id="pickerColorName"></span>
+        </div>
+        <div class="picker-selected-summary hidden" id="pickerSelectedSummary"></div>
+      </div>
+      <div class="picker-list" id="pickerList"></div>
+      <div class="modal-footer picker-footer">
+        <button type="button" class="secondary-btn" id="pickerClearSelectionBtn">Limpar seleção</button>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="secondary-btn" id="pickerCancelBtn">Cancelar</button>
+          <button type="button" class="publish-btn" id="pickerConfirmBtn">Aplicar conexão</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de edição de card -->
+  <div class="modal-backdrop hidden" id="editModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="editModalTitle">Editar card</h2>
+          <p class="modal-subtitle">Alterações aqui valem apenas para o Quadro (itens em Guardados mantêm a cópia original)</p>
+        </div>
+        <button type="button" class="icon-btn" id="closeEditModalBtn" aria-label="Fechar">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 6 6 18" /><path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="field-group hidden" id="editBandGroup">
+          <label for="editBandInput">Banda</label>
+          <input id="editBandInput" type="text" placeholder="Nome da banda" maxlength="120" />
+        </div>
+        <div class="field-group hidden" id="editAddressGroup">
+          <label for="editAddressInput">Endereço ou local *</label>
+          <div class="edit-map-input-row">
+            <input id="editAddressInput" type="text" placeholder="Endereço ou local" maxlength="220" autocomplete="off" />
+            <button type="button" class="secondary-btn btn-sm" id="editSearchMapBtn" title="Buscar endereço">Buscar</button>
+            <button type="button" class="secondary-btn btn-sm is-accent-outline" id="openEditMapPickerBtn" title="Abrir mapa interativo">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+                <circle cx="12" cy="10" r="3" />
+              </svg>
+              <span>Escolher no mapa</span>
+            </button>
+          </div>
+          <div class="map-suggestions hidden" id="editMapSuggestions" role="listbox"></div>
+          <div class="media-preview-slot hidden" id="editMapPreview" aria-live="polite"></div>
+        </div>
+        <div class="field-group" id="editTitleGroup">
+          <label for="editTitleInput">Título (opcional)</label>
+          <input id="editTitleInput" type="text" placeholder="Título (opcional)" maxlength="140" />
+        </div>
+        <div class="field-group hidden" id="editYoutubeGroup">
+          <div class="edit-field-head">
+            <label for="editYoutubeInput" style="margin:0;">Link do YouTube (opcional)</label>
+            <span class="yt-status-badge hidden" id="editYoutubeStatus"></span>
+          </div>
+          <div class="composer-input-with-clear">
+            <input id="editYoutubeInput" type="url" placeholder="https://www.youtube.com/watch?v=..." maxlength="300" autocomplete="off" />
+            <button type="button" class="composer-clear-btn hidden" id="clearEditYoutubeBtn" title="Limpar link" aria-label="Limpar link">&times;</button>
+          </div>
+          <div class="media-preview-slot hidden" id="editYoutubePreview" aria-live="polite"></div>
+        </div>
+        <!-- Grade de miniaturas editável (apenas para cards do tipo Imagem) -->
+        <div class="field-group hidden" id="editImageGroup">
+          <div class="edit-images-header">
+            <label style="margin:0;">Imagens do card (até 4)</label>
+            <span class="edit-images-hint">Arraste, clique em Trocar ou use <kbd>Ctrl</kbd>+<kbd>V</kbd></span>
+          </div>
+          <div class="edit-images-grid" id="editImagesGrid"></div>
+          <input id="editAddImageInput" type="file" accept="image/*" multiple class="hidden" />
+          <input id="editReplaceImageInput" type="file" accept="image/*" class="hidden" />
+        </div>
+        <div class="field-group">
+          <div class="edit-content-head">
+            <label id="editContentLabel" for="editContent" style="margin:0;">Conteúdo</label>
+            <div class="md-toolbar" id="editMdToolbar" data-md-target="editContent" role="toolbar" aria-label="Formatação de texto">
+              <button type="button" class="md-btn" data-md="bold" title="Deixar em negrito"><strong>Negrito</strong></button>
+              <button type="button" class="md-btn" data-md="italic" title="Deixar em itálico"><em>Itálico</em></button>
+              <button type="button" class="md-btn" data-md="heading" title="Inserir subtítulo">Título</button>
+              <button type="button" class="md-btn" data-md="ul" title="Criar lista">• Lista</button>
+              <button type="button" class="md-btn" data-md="check" title="Criar checklist">☑ Checklist</button>
+              <button type="button" class="md-btn" data-md="code" title="Destacar termo">Destaque</button>
+            </div>
+          </div>
+          <textarea id="editContent" rows="6"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="secondary-btn" id="cancelEditBtn">Cancelar</button>
+        <button type="button" class="publish-btn" id="saveEditBtn">Salvar alterações</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal amplo: Seletor interativo de local no mapa -->
+  <div class="modal-backdrop hidden" id="mapPickerBackdrop" role="dialog" aria-modal="true" aria-labelledby="mapPickerTitle">
+    <div class="modal-card modal-wide map-picker-modal">
+      <div class="modal-header">
+        <div>
+          <h2 id="mapPickerTitle">Escolher local no mapa</h2>
+          <p class="modal-subtitle">Pesquise um endereço ou clique diretamente no mapa para marcar o ponto exato</p>
+        </div>
+        <button type="button" class="icon-btn" id="closeMapPickerBtn" aria-label="Fechar">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 6 6 18" /><path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="map-picker-toolbar">
+        <div class="map-picker-search-row">
+          <input
+            id="mapPickerSearchInput"
+            type="search"
+            placeholder="Buscar rua, bairro, cidade ou ponto de referência..."
+            autocomplete="off"
+          />
+          <button type="button" class="publish-btn btn-sm" id="mapPickerSearchBtn">Buscar</button>
+          <button type="button" class="secondary-btn btn-sm" id="mapPickerLocateBtn" title="Centralizar na minha localização atual">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3" /><path d="M12 2v3" /><path d="M12 19v3" /><path d="M2 12h3" /><path d="M19 12h3" />
+            </svg>
+            <span>Minha localização</span>
+          </button>
+        </div>
+        <div class="map-suggestions hidden" id="mapPickerResults" role="listbox"></div>
+      </div>
+      <div class="map-picker-stage">
+        <div class="map-picker-canvas" id="mapPickerCanvas"></div>
+        <div class="map-picker-status hidden" id="mapPickerStatus"></div>
+      </div>
+      <div class="map-picker-selected-bar">
+        <div class="map-picker-selected-info">
+          <label for="mapPickerAddressInput" class="composer-field-label">Local selecionado (você pode ajustar o texto se quiser)</label>
+          <input id="mapPickerAddressInput" type="text" placeholder="Clique em qualquer ponto do mapa ou pesquise acima..." maxlength="220" />
+          <span class="map-picker-coords" id="mapPickerCoordsText">Nenhum ponto selecionado ainda</span>
+          <span class="map-picker-privacy-note">Mapa por OpenFreeMap (sem rastreamento) · Dados © OpenStreetMap. "Minha localização" é opcional e fica apenas no seu navegador.</span>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="secondary-btn" id="cancelMapPickerBtn">Cancelar</button>
+        <button type="button" class="publish-btn" id="confirmMapPickerBtn">Usar este local</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de escolha na Importação (.zip / .json): Mesclar ou Substituir -->
+  <div class="modal-backdrop hidden" id="importModeBackdrop" role="dialog" aria-modal="true" aria-labelledby="importModeTitle">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <div>
+          <h2 id="importModeTitle">Importar backup</h2>
+          <p class="modal-subtitle">Escolha como deseja trazer os dados deste arquivo</p>
+        </div>
+        <button type="button" class="icon-btn" id="closeImportModeBtn" aria-label="Fechar">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 6 6 18" /><path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="import-stats-box" id="importModeSummary"></div>
+        <div class="import-mode-grid" id="importModeGrid">
+          <button type="button" class="import-mode-card active" data-import-mode="merge">
+            <strong>Mesclar com os atuais</strong>
+            <span>Mantém seus cards atuais e adiciona o que vier de novo no arquivo.</span>
+          </button>
+          <button type="button" class="import-mode-card" data-import-mode="replace">
+            <strong>Substituir tudo</strong>
+            <span>Troca todos os cards e guardados atuais pelo conteúdo do backup.</span>
+          </button>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="secondary-btn" id="cancelImportModeBtn">Cancelar</button>
+        <button type="button" class="publish-btn" id="confirmImportModeBtn">Importar agora</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de detalhes da imagem -->
+  <div class="lightbox hidden" id="lightbox" role="dialog" aria-modal="true" aria-label="Detalhes da imagem">
+    <div class="image-modal-card" id="imageModalCard">
+      <div class="image-modal-header">
+        <div class="image-modal-title-wrap">
+          <h2 class="image-modal-title hidden" id="lightboxTitle"></h2>
+          <time class="image-modal-date" id="lightboxDate"></time>
+        </div>
+        <button type="button" class="icon-btn image-modal-close" id="lightboxClose" aria-label="Fechar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 6 6 18" /><path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="image-modal-stage">
+        <img id="lightboxImg" src="" alt="Imagem ampliada do card" />
+      </div>
+      <div class="image-modal-thumbs hidden" id="lightboxThumbs"></div>
+      <div class="image-modal-desc hidden" id="lightboxDesc"></div>
+    </div>
+  </div>
+
+  <!-- Modal genérico de confirmação -->
+  <div class="modal-backdrop hidden" id="confirmDialogBackdrop" role="dialog" aria-modal="true" aria-labelledby="confirmDialogTitle">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h2 id="confirmDialogTitle">Confirmar ação</h2>
+        <button type="button" class="icon-btn" id="closeConfirmDialogBtn" aria-label="Fechar">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 6 6 18" /><path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p class="confirm-reset-text" id="confirmDialogMessage"></p>
+        <p class="confirm-safe-note hidden" id="confirmDialogSafeNote"></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="secondary-btn" id="cancelConfirmDialogBtn">Cancelar</button>
+        <button type="button" class="danger-confirm-btn" id="acceptConfirmDialogBtn">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Privacidade e Transparência (LGPD - Lei nº 13.709/2018) -->
+  <div class="modal-backdrop hidden" id="privacyModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="privacyModalTitle">
+    <div class="modal-card privacy-modal">
+      <div class="modal-header">
+        <div>
+          <h2 id="privacyModalTitle">Privacidade &amp; LGPD</h2>
+          <p class="modal-subtitle">Transparência sobre como o CardFlow trata seus dados (Lei nº 13.709/2018)</p>
+        </div>
+        <button type="button" class="icon-btn" id="closePrivacyModalBtn" aria-label="Fechar">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 6 6 18" /><path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body privacy-modal-body">
+        <div class="privacy-highlight">
+          <strong>100% Local-First · Zero coleta pelo CardFlow</strong>
+          <p>
+            O CardFlow não possui servidor próprio, cadastro, login, formulário de contato, analytics ou cookies de rastreamento.
+            Nenhum card, foto, anotação ou endereço que você cria é enviado para nós.
+          </p>
+        </div>
+
+        <div class="privacy-section">
+          <h3>1. O que fica salvo no seu dispositivo</h3>
+          <p>
+            Apenas o conteúdo criado por você (cards, sequências, guardados e preferências visuais) é armazenado localmente no
+            <strong>IndexedDB</strong> e no <strong>localStorage</strong> do seu próprio navegador.
+          </p>
+        </div>
+
+        <div class="privacy-section">
+          <h3>2. Serviços externos opcionais (só quando você aciona)</h3>
+          <p>
+            Para recursos online opcionais, seu navegador faz conexão direta com terceiros (recebendo apenas o IP e o termo/link solicitado naquele momento):
+          </p>
+          <ul class="privacy-list">
+            <li><strong>Mapa interativo:</strong> OpenFreeMap (sem rastreamento e sem cookies) e busca de endereço via Photon / OpenStreetMap quando você abre o mapa ou clica em <em>Buscar</em>.</li>
+            <li><strong>Prévia e link de mapa:</strong> Google Maps somente ao pré-visualizar ou clicar em <em>Mostrar mapa</em> / <em>Abrir ↗</em>.</li>
+            <li><strong>Minha localização:</strong> totalmente opcional; só consulta o GPS do navegador se você clicar no botão e autorizar, apenas para posicionar o pino localmente.</li>
+            <li><strong>YouTube:</strong> carregado no modo sem cookies (<code>youtube-nocookie.com</code>), miniatura e título apenas quando você cola um link ou clica para reproduzir.</li>
+            <li><strong>Fontes visuais:</strong> Google Fonts (com fallback automático para fontes do sistema se offline).</li>
+          </ul>
+        </div>
+
+        <div class="privacy-section">
+          <h3>3. Seus direitos (Art. 18 da LGPD) direto na tela</h3>
+          <p>
+            Como os dados ficam exclusivamente com você, é possível exercer <strong>acesso, portabilidade, correção e eliminação total</strong> a qualquer momento sem precisar de contato:
+          </p>
+          <div class="privacy-rights-actions">
+            <button type="button" class="secondary-btn btn-sm" id="privacyExportBtn">Exportar meus dados (.zip)</button>
+            <button type="button" class="secondary-btn btn-sm danger-outline-btn" id="privacyClearBtn">Apagar todos os dados</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="publish-btn" id="okPrivacyModalBtn">Entendi</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tour Guiado Interativo com Spotlight (1ª visita ou via ⋮ -> Ver tutorial) -->
+  <div class="tour-layer hidden" id="tourLayer" role="dialog" aria-modal="true" aria-labelledby="tourTitle">
+    <div class="tour-click-shield" id="tourClickShield"></div>
+    <div class="tour-spotlight" id="tourSpotlight" aria-hidden="true"></div>
+    <div class="tour-tooltip" id="tourTooltip">
+      <div class="tour-tooltip-top">
+        <span class="tour-step-pill" id="tourStepPill">1 de 7</span>
+        <button type="button" class="tour-skip-btn" id="tourSkipBtn">Pular</button>
+      </div>
+      <h3 class="tour-title" id="tourTitle"></h3>
+      <p class="tour-text" id="tourText"></p>
+      <div class="tour-actions">
+        <div class="tour-dots" id="tourDots" aria-hidden="true"></div>
+        <div class="tour-nav-btns">
+          <button type="button" class="secondary-btn btn-sm" id="tourPrevBtn">← Voltar</button>
+          <button type="button" class="publish-btn btn-sm" id="tourNextBtn">Próximo →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast de feedback -->
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <script src="zip.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
