@@ -87,6 +87,9 @@
 
     timelineDateFrom: '',
     timelineDateTo: '',
+    timelineCalendarOpen: false,
+    timelineCalYear: new Date().getFullYear(),
+    timelineCalMonth: new Date().getMonth(),
 
     saveModalContext: null,
     activeSavedItemId: null,
@@ -167,9 +170,18 @@
     sidebarSavedList: $('sidebarSavedList'),
 
     timelineViewport: $('timelineViewport'),
-    timelineDateFrom: $('timelineDateFrom'),
-    timelineDateTo: $('timelineDateTo'),
+    timelineDateFilters: $('timelineDateFilters'),
+    timelineCalToggleBtn: $('timelineCalToggleBtn'),
+    timelineCalLabel: $('timelineCalLabel'),
     timelineClearDatesBtn: $('timelineClearDatesBtn'),
+    timelineCalendarPanel: $('timelineCalendarPanel'),
+    timelineCalPresets: $('timelineCalPresets'),
+    timelineCalPrevBtn: $('timelineCalPrevBtn'),
+    timelineCalNextBtn: $('timelineCalNextBtn'),
+    timelineCalMonthLabel: $('timelineCalMonthLabel'),
+    timelineCalGrid: $('timelineCalGrid'),
+    timelineCalHint: $('timelineCalHint'),
+    timelineCalDoneBtn: $('timelineCalDoneBtn'),
     timelineList: $('timelineList'),
 
     composerCard: $('composerCard'),
@@ -1303,6 +1315,26 @@
     return sortPostsForBoard(filtered);
   }
 
+  // salva a nova ordem visual calculada a partir da posicao exata da previa esmaecida na grade
+  async function applyBoardVisualOrder(visibleOrderIds) {
+    if (!Array.isArray(visibleOrderIds) || visibleOrderIds.length < 2) return;
+    const currentVisible = getBoardPostsFiltered().map((p) => p.id);
+    const changed =
+      visibleOrderIds.length === currentVisible.length &&
+      visibleOrderIds.some((id, idx) => id !== currentVisible[idx]);
+    if (!changed) return;
+
+    const currentFull = sortPostsForBoard(state.posts).map((p) => p.id);
+    const visibleSet = new Set(visibleOrderIds);
+    let cursor = 0;
+    const merged = currentFull.map((id) => (visibleSet.has(id) ? visibleOrderIds[cursor++] : id));
+
+    state.boardOrder = merged;
+    state.sortOrder = 'manual';
+    await persistState();
+    renderAll();
+  }
+
   // muda a posicao visual de um card no quadro sem alterar a ordem das sequencias
   async function reorderBoardCard(draggedId, targetId) {
     if (!draggedId || !targetId || draggedId === targetId) return;
@@ -2110,8 +2142,8 @@
     state.timelineDateFrom = '';
     state.timelineDateTo = '';
     els.searchInput.value = '';
-    els.timelineDateFrom.value = '';
-    els.timelineDateTo.value = '';
+    setTimelineCalendarOpen(false);
+    renderTimelineCalendar();
   }
 
   async function confirmPendingImport() {
@@ -2307,6 +2339,14 @@
     state.activeView = view;
     const isBoard = view === 'board';
 
+    if (isBoard && state.timelineCalendarOpen) {
+      setTimelineCalendarOpen(false);
+    }
+
+    if (!isBoard && isMobileViewport() && state.dockMode !== 'hub') {
+      setDockMode('hub');
+    }
+
     els.viewTabs.forEach((tab) => {
       const active = tab.dataset.view === view;
       tab.classList.toggle('active', active);
@@ -2403,7 +2443,7 @@
           : '';
 
         return `
-          <div class="sidebar-group-card ${isExpanded ? 'is-expanded' : ''}" style="--group-color: var(--accent)">
+          <div class="sidebar-group-card ${isExpanded ? 'is-expanded' : ''} ${item.pinned ? 'is-pinned' : ''}" style="--group-color: var(--accent)">
             <button type="button" class="sidebar-group-trigger" data-sb-toggle-saved="${item.id}">
               <span class="sidebar-color-dot" aria-hidden="true"></span>
               <div class="sidebar-group-info">
@@ -2618,7 +2658,6 @@
       : '';
 
     const canDragForLink = canDragCardsToLinkBox();
-    const canDragCard = isDraggable || canDragForLink;
     const isInLinkBox = canDragForLink && state.composerSelectedCardIds.includes(post.id);
 
     const classes = [
@@ -2635,7 +2674,7 @@
     ].filter(Boolean).join(' ');
 
     return `
-      <article class="${classes}" data-post-id="${post.id}" ${thread ? `data-thread-id="${thread.id}"` : ''} ${canDragCard ? 'draggable="true"' : ''} ${styleAttr}>
+      <article class="${classes}" data-post-id="${post.id}" ${thread ? `data-thread-id="${thread.id}"` : ''} ${styleAttr}>
         <div class="post-card-top">
           <div class="post-card-top-left">
             ${isDraggable ? `<span class="drag-handle" title="Arrastar card">${ICONS.grip}</span>` : ''}
@@ -2930,8 +2969,192 @@
     `;
   }
 
+  // calendario responsivo para filtrar datas na tela de Guardados
+  function toDateKey(date) {
+    const d = date instanceof Date ? date : new Date(date);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  function formatShortDateKey(key, includeYear = false) {
+    if (!key) return '';
+    const [y, m, d] = key.split('-').map(Number);
+    const dt = new Date(y, m - 1, d);
+    return dt.toLocaleDateString(
+      'pt-BR',
+      includeYear ? { day: '2-digit', month: 'short', year: 'numeric' } : { day: '2-digit', month: 'short' }
+    );
+  }
+
+  function setTimelineCalendarOpen(open) {
+    const shouldOpen = Boolean(open);
+    state.timelineCalendarOpen = shouldOpen;
+    els.timelineCalendarPanel.classList.toggle('hidden', !shouldOpen);
+    els.timelineCalToggleBtn.classList.toggle('is-open', shouldOpen);
+    els.timelineCalToggleBtn.setAttribute('aria-expanded', String(shouldOpen));
+
+    if (shouldOpen) {
+      if (state.timelineDateFrom) {
+        const [y, m] = state.timelineDateFrom.split('-').map(Number);
+        state.timelineCalYear = y;
+        state.timelineCalMonth = m - 1;
+      }
+      renderTimelineCalendar();
+    }
+  }
+
+  function renderTimelineCalendar() {
+    const from = state.timelineDateFrom;
+    const to = state.timelineDateTo;
+    const hasFilter = Boolean(from || to);
+
+    els.timelineClearDatesBtn.classList.toggle('hidden', !hasFilter);
+    els.timelineCalToggleBtn.classList.toggle('has-filter', hasFilter);
+
+    if (!hasFilter) {
+      els.timelineCalLabel.textContent = 'Filtrar por data';
+    } else if (from && to && from === to) {
+      els.timelineCalLabel.textContent = formatShortDateKey(from, true);
+    } else if (from && to) {
+      const sameYear = from.slice(0, 4) === to.slice(0, 4);
+      els.timelineCalLabel.textContent = `${formatShortDateKey(from, !sameYear)} – ${formatShortDateKey(to, !sameYear)}`;
+    } else {
+      els.timelineCalLabel.textContent = from ? `A partir de ${formatShortDateKey(from)}` : `Até ${formatShortDateKey(to)}`;
+    }
+
+    if (!state.timelineCalendarOpen) return;
+
+    const today = new Date();
+    const todayKey = toDateKey(today);
+    const sevenDaysAgo = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 6);
+    const sevenKey = toDateKey(sevenDaysAgo);
+    const monthStartKey = toDateKey(new Date(today.getFullYear(), today.getMonth(), 1));
+    const monthEndKey = toDateKey(new Date(today.getFullYear(), today.getMonth() + 1, 0));
+
+    // destaca qual atalho rapido esta ativo
+    els.timelineCalPresets.querySelectorAll('[data-cal-preset]').forEach((btn) => {
+      const preset = btn.dataset.calPreset;
+      const active =
+        (preset === 'all' && !hasFilter) ||
+        (preset === 'today' && from === todayKey && to === todayKey) ||
+        (preset === '7d' && from === sevenKey && to === todayKey) ||
+        (preset === 'month' && from === monthStartKey && to === monthEndKey);
+      btn.classList.toggle('is-active', active);
+    });
+
+    // conta quantos itens guardados existem em cada dia para marcar com ponto no calendario
+    const itemCounts = new Map();
+    state.savedItems.forEach((item) => {
+      const key = toDateKey(item.salvoEm);
+      itemCounts.set(key, (itemCounts.get(key) || 0) + 1);
+    });
+
+    const viewDate = new Date(state.timelineCalYear, state.timelineCalMonth, 1);
+    const monthTitle = viewDate.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+    els.timelineCalMonthLabel.textContent = monthTitle.charAt(0).toUpperCase() + monthTitle.slice(1);
+
+    const firstWeekday = viewDate.getDay();
+    const daysInMonth = new Date(state.timelineCalYear, state.timelineCalMonth + 1, 0).getDate();
+    const cells = [];
+
+    for (let i = 0; i < firstWeekday; i++) {
+      cells.push('<span class="cal-day-spacer" aria-hidden="true"></span>');
+    }
+
+    for (let day = 1; day <= daysInMonth; day++) {
+      const key = `${state.timelineCalYear}-${String(state.timelineCalMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+      const count = itemCounts.get(key) || 0;
+      const isSingle = from === key && to === key;
+      const isStart = from === key && to && to !== from;
+      const isEnd = to === key && from && to !== from;
+      const isInRange = Boolean(from && to && key > from && key < to);
+
+      const classes = [
+        'cal-day-btn',
+        key === todayKey && 'is-today',
+        count > 0 && 'has-items',
+        isSingle && 'is-selected-single',
+        isStart && 'is-range-start',
+        isEnd && 'is-range-end',
+        isInRange && 'is-in-range',
+      ]
+        .filter(Boolean)
+        .join(' ');
+
+      const titleText = count > 0 ? `${formatShortDateKey(key, true)} · ${count} ${count === 1 ? 'guardado' : 'guardados'}` : formatShortDateKey(key, true);
+      cells.push(
+        `<button type="button" class="${classes}" data-cal-day="${key}" title="${escapeHtml(titleText)}" aria-pressed="${isSingle || isStart || isEnd}">
+          <span>${day}</span>
+          ${count > 0 ? '<span class="cal-day-dot" aria-hidden="true"></span>' : ''}
+        </button>`
+      );
+    }
+
+    els.timelineCalGrid.innerHTML = cells.join('');
+
+    if (!hasFilter) {
+      els.timelineCalHint.textContent = 'Clique em um dia ou em dois para período';
+    } else if (from === to) {
+      els.timelineCalHint.textContent = '1 dia filtrado · clique em outro para período';
+    } else {
+      els.timelineCalHint.textContent = `${formatShortDateKey(from)} até ${formatShortDateKey(to)}`;
+    }
+  }
+
+  function handleCalendarDayClick(dateKey) {
+    const from = state.timelineDateFrom;
+    const to = state.timelineDateTo;
+
+    if (!from && !to) {
+      state.timelineDateFrom = dateKey;
+      state.timelineDateTo = dateKey;
+    } else if (from === to) {
+      if (dateKey === from) {
+        state.timelineDateFrom = '';
+        state.timelineDateTo = '';
+      } else if (dateKey < from) {
+        state.timelineDateFrom = dateKey;
+        state.timelineDateTo = from;
+      } else {
+        state.timelineDateFrom = from;
+        state.timelineDateTo = dateKey;
+      }
+    } else {
+      state.timelineDateFrom = dateKey;
+      state.timelineDateTo = dateKey;
+    }
+
+    renderSavedListView();
+  }
+
+  function applyCalendarPreset(preset) {
+    const today = new Date();
+    const todayKey = toDateKey(today);
+    state.timelineCalYear = today.getFullYear();
+    state.timelineCalMonth = today.getMonth();
+
+    if (preset === 'today') {
+      state.timelineDateFrom = todayKey;
+      state.timelineDateTo = todayKey;
+    } else if (preset === '7d') {
+      const start = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 6);
+      state.timelineDateFrom = toDateKey(start);
+      state.timelineDateTo = todayKey;
+    } else if (preset === 'month') {
+      state.timelineDateFrom = toDateKey(new Date(today.getFullYear(), today.getMonth(), 1));
+      state.timelineDateTo = toDateKey(new Date(today.getFullYear(), today.getMonth() + 1, 0));
+    } else {
+      state.timelineDateFrom = '';
+      state.timelineDateTo = '';
+    }
+
+    renderSavedListView();
+  }
+
   function renderSavedListView() {
-    els.timelineClearDatesBtn.classList.toggle('hidden', !(state.timelineDateFrom || state.timelineDateTo));
+    renderTimelineCalendar();
 
     const q = normalizeSearchText(state.searchQuery.trim());
     const fromTime = state.timelineDateFrom ? new Date(`${state.timelineDateFrom}T00:00:00`).getTime() : null;
@@ -4581,6 +4804,7 @@
         return;
       }
       if (!state.tourActive && !e.target.closest('.more-menu-wrap')) toggleMoreMenu(false);
+      if (state.timelineCalendarOpen && !e.target.closest('#timelineDateFilters')) setTimelineCalendarOpen(false);
       if (state.dockHubOpen && !e.target.closest('#dockHub')) setDockHubOpen(false);
       if (!e.target.closest('#mobileReaderMoreWrap')) {
         els.mobileReaderMoreMenu.classList.add('hidden');
@@ -4637,21 +4861,43 @@
       if (e.target === els.saveListModalBackdrop) closeSaveToListModal();
     });
 
-    // aba Guardados e modal de detalhe
-    els.timelineDateFrom.addEventListener('change', (e) => {
-      state.timelineDateFrom = e.target.value;
-      renderSavedListView();
+    // aba Guardados: calendario responsivo de datas e lista
+    els.timelineCalToggleBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setTimelineCalendarOpen(!state.timelineCalendarOpen);
     });
-    els.timelineDateTo.addEventListener('change', (e) => {
-      state.timelineDateTo = e.target.value;
-      renderSavedListView();
-    });
-    els.timelineClearDatesBtn.addEventListener('click', () => {
+    els.timelineCalDoneBtn.addEventListener('click', () => setTimelineCalendarOpen(false));
+    els.timelineClearDatesBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
       state.timelineDateFrom = '';
       state.timelineDateTo = '';
-      els.timelineDateFrom.value = '';
-      els.timelineDateTo.value = '';
       renderSavedListView();
+    });
+    els.timelineCalPrevBtn.addEventListener('click', () => {
+      state.timelineCalMonth -= 1;
+      if (state.timelineCalMonth < 0) {
+        state.timelineCalMonth = 11;
+        state.timelineCalYear -= 1;
+      }
+      renderTimelineCalendar();
+    });
+    els.timelineCalNextBtn.addEventListener('click', () => {
+      state.timelineCalMonth += 1;
+      if (state.timelineCalMonth > 11) {
+        state.timelineCalMonth = 0;
+        state.timelineCalYear += 1;
+      }
+      renderTimelineCalendar();
+    });
+    els.timelineCalPresets.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-cal-preset]');
+      if (!btn) return;
+      applyCalendarPreset(btn.dataset.calPreset);
+    });
+    els.timelineCalGrid.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-cal-day]');
+      if (!btn) return;
+      handleCalendarDayClick(btn.dataset.calDay);
     });
     els.timelineList.addEventListener('click', async (e) => {
       const actionBtn = e.target.closest('[data-saved-action]');
@@ -4859,33 +5105,362 @@
       els.composerSelectedChips.querySelectorAll('.is-chip-drag-over').forEach((el) => el.classList.remove('is-chip-drag-over'));
     });
 
-    // receber cards arrastados do Quadro dentro da box de ligacoes
-    els.composerThreadBox.addEventListener('dragover', (e) => {
-      if (!state.draggingPostId || state.draggingLinkChipId) return;
-      e.preventDefault();
-      e.dataTransfer.dropEffect = 'copy';
-      els.composerThreadBox.classList.add('is-drop-active');
-    });
-    els.composerThreadBox.addEventListener('dragleave', (e) => {
-      if (!els.composerThreadBox.contains(e.relatedTarget)) {
-        els.composerThreadBox.classList.remove('is-drop-active');
+    // motor de arraste via Pointer Events (evita cancelamento do drag nativo do Chrome ao mover a previa na grade)
+    let activeCardDrag = null;
+    let suppressNextBoardClick = false;
+    let dragAutoScrollRaf = null;
+
+    const stopDragAutoScroll = () => {
+      if (dragAutoScrollRaf) {
+        cancelAnimationFrame(dragAutoScrollRaf);
+        dragAutoScrollRaf = null;
       }
-    });
-    els.composerThreadBox.addEventListener('drop', (e) => {
+    };
+
+    const sanitizeDragClone = (el) => {
+      el.querySelectorAll('[id]').forEach((node) => node.removeAttribute('id'));
+      el.querySelectorAll('iframe').forEach((frame) => frame.remove());
+      return el;
+    };
+
+    const isPointerOverLinkBox = (clientX, clientY) => {
+      if (!els.composerThreadBox) return false;
+      const rect = els.composerThreadBox.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return false;
+      return (
+        clientX >= rect.left - 12 &&
+        clientX <= rect.right + 12 &&
+        clientY >= rect.top - 12 &&
+        clientY <= rect.bottom + 12
+      );
+    };
+
+    // anima suavemente os cards vizinhos deslizando para abrir o espaco vazio (FLIP)
+    const moveGhostWithFlip = (grid, ghost, refNode) => {
+      const siblings = Array.from(grid.children).filter(
+        (el) => el.classList.contains('post-card') && !el.classList.contains('is-drag-source-hidden') && el !== ghost
+      );
+      const firstRects = new Map();
+      for (const el of siblings) {
+        firstRects.set(el, el.getBoundingClientRect());
+      }
+
+      if (refNode) grid.insertBefore(ghost, refNode);
+      else grid.appendChild(ghost);
+
+      const moved = [];
+      for (const el of siblings) {
+        const first = firstRects.get(el);
+        const last = el.getBoundingClientRect();
+        const dx = first.left - last.left;
+        const dy = first.top - last.top;
+        if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue;
+        el.style.transition = 'none';
+        el.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+        moved.push(el);
+      }
+
+      if (moved.length === 0) return;
+      void grid.offsetHeight;
+      const until = performance.now() + 230;
+      for (const el of moved) {
+        el._flipUntil = until;
+        el.style.transition = 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)';
+        el.style.transform = '';
+      }
+    };
+
+    const updateGhostPosition = (drag, clientX, clientY) => {
+      const grid = drag.grid;
+      const ghost = drag.ghostEl;
+      if (!grid || !ghost || ghost.parentElement !== grid) return;
+
+      const siblings = Array.from(grid.children).filter(
+        (el) => el.classList.contains('post-card') && !el.classList.contains('is-drag-source-hidden') && el !== ghost
+      );
+      if (siblings.length === 0) return;
+
+      // acha o card sob o ponteiro (ignora os que estao no meio do deslize para evitar tremor)
+      const now = performance.now();
+      let target = null;
+      let targetRect = null;
+      for (const el of siblings) {
+        if (now < (el._flipUntil || 0)) continue;
+        const rect = el.getBoundingClientRect();
+        if (clientX >= rect.left && clientX <= rect.right && clientY >= rect.top && clientY <= rect.bottom) {
+          target = el;
+          targetRect = rect;
+          break;
+        }
+      }
+
+      if (target && targetRect) {
+        const allItems = Array.from(grid.children).filter(
+          (el) => el === ghost || (el.classList.contains('post-card') && !el.classList.contains('is-drag-source-hidden'))
+        );
+        const ghostIdx = allItems.indexOf(ghost);
+        const targetIdx = allItems.indexOf(target);
+        if (ghostIdx === -1 || targetIdx === -1) return;
+
+        const ghostRect = ghost.getBoundingClientRect();
+        const sameColumn = Math.abs(targetRect.left - ghostRect.left) < 24;
+
+        // na mesma coluna (ou mobile 1 coluna), evita oscilacao entre cards de alturas diferentes
+        if (sameColumn) {
+          const minH = Math.min(targetRect.height, ghostRect.height);
+          if (ghostIdx < targetIdx && clientY < targetRect.bottom - minH * 0.65) return;
+          if (ghostIdx > targetIdx && clientY > targetRect.top + minH * 0.65) return;
+        }
+
+        if (ghostIdx < targetIdx) {
+          moveGhostWithFlip(grid, ghost, target.nextElementSibling);
+        } else if (ghostIdx > targetIdx) {
+          moveGhostWithFlip(grid, ghost, target);
+        }
+        return;
+      }
+
+      // se arrastou para area vazia depois do ultimo card, move o espaco vazio para o final da grade
+      const lastCard = siblings[siblings.length - 1];
+      if (now < (lastCard._flipUntil || 0)) return;
+      const lastRect = lastCard.getBoundingClientRect();
+      if (clientY > lastRect.bottom + 4 || (clientY >= lastRect.top && clientX > lastRect.right + 4)) {
+        if (ghost.nextElementSibling) moveGhostWithFlip(grid, ghost, null);
+      }
+    };
+
+    const runDragAutoScroll = () => {
+      if (!activeCardDrag || !activeCardDrag.active) {
+        dragAutoScrollRaf = null;
+        return;
+      }
+      const y = activeCardDrag.lastY;
+      const vp = els.kanbanViewport;
+      const vpRect = vp ? vp.getBoundingClientRect() : { top: 0, bottom: window.innerHeight };
+      const edge = 70;
+      let delta = 0;
+      if (y < vpRect.top + edge) {
+        delta = -Math.ceil(((vpRect.top + edge - y) / edge) * 14);
+      } else if (!activeCardDrag.overLinkBox && y > vpRect.bottom - edge) {
+        delta = Math.ceil(((y - (vpRect.bottom - edge)) / edge) * 14);
+      }
+      if (delta !== 0) {
+        if (vp && vp.scrollHeight > vp.clientHeight) {
+          vp.scrollTop += delta;
+        } else {
+          window.scrollBy(0, delta);
+        }
+        if (activeCardDrag.canReorder && !activeCardDrag.overLinkBox) {
+          updateGhostPosition(activeCardDrag, activeCardDrag.lastX, activeCardDrag.lastY);
+        }
+      }
+      dragAutoScrollRaf = requestAnimationFrame(runDragAutoScroll);
+    };
+
+    const cleanupCardDrag = (restoreSource = true) => {
+      stopDragAutoScroll();
+      if (!activeCardDrag) return;
+      const drag = activeCardDrag;
+      activeCardDrag = null;
+
+      window.removeEventListener('pointermove', onCardPointerMove);
+      window.removeEventListener('pointerup', onCardPointerUp);
+      window.removeEventListener('pointercancel', onCardPointerCancel);
+      window.removeEventListener('keydown', onCardDragKeydown);
+
+      if (drag.floatingEl) drag.floatingEl.remove();
+      if (drag.ghostEl) drag.ghostEl.remove();
+      if (drag.grid) {
+        Array.from(drag.grid.children).forEach((el) => {
+          el.style.transition = '';
+          el.style.transform = '';
+          delete el._flipUntil;
+        });
+      }
+      if (restoreSource && drag.cardEl) {
+        drag.cardEl.classList.remove('is-drag-source-hidden', 'is-dragging');
+      }
+      document.body.classList.remove('is-card-dragging');
       els.composerThreadBox.classList.remove('is-drop-active');
-      if (!state.draggingPostId || state.draggingLinkChipId) return;
-      e.preventDefault();
-      e.stopPropagation();
-      const postId = state.draggingPostId;
       state.draggingPostId = null;
-      els.kanbanColumns.querySelectorAll('.is-dragging, .is-drag-over').forEach((el) => el.classList.remove('is-dragging', 'is-drag-over'));
-      if (!state.posts.some((p) => p.id === postId)) return;
-      if (state.composerSelectedCardIds.includes(postId)) {
-        return showToast('Este card já está na box de ligações.');
+    };
+
+    const onCardDragKeydown = (e) => {
+      if (e.key === 'Escape' && activeCardDrag) {
+        e.preventDefault();
+        cleanupCardDrag(true);
       }
-      state.composerSelectedCardIds.push(postId);
-      renderComposerThreadChips();
-      renderBoard();
+    };
+
+    const onCardPointerMove = (e) => {
+      const drag = activeCardDrag;
+      if (!drag || e.pointerId !== drag.pointerId) return;
+
+      drag.lastX = e.clientX;
+      drag.lastY = e.clientY;
+
+      if (!drag.active) {
+        const dist = Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY);
+        if (dist < 7) return;
+
+        drag.active = true;
+        state.draggingPostId = drag.postId;
+        window.getSelection?.()?.removeAllRanges?.();
+        document.body.classList.add('is-card-dragging');
+
+        const rect = drag.cardEl.getBoundingClientRect();
+        drag.offsetX = drag.startX - rect.left;
+        drag.offsetY = drag.startY - rect.top;
+
+        // cria o card flutuante que acompanha o ponteiro
+        const floating = sanitizeDragClone(drag.cardEl.cloneNode(true));
+        floating.classList.remove('is-dragging', 'is-drag-source-hidden', 'is-flow-selected', 'is-flow-current', 'has-open-menu');
+        floating.classList.add('card-drag-floating');
+        floating.style.width = `${rect.width}px`;
+        floating.style.height = `${rect.height}px`;
+        document.body.appendChild(floating);
+        drag.floatingEl = floating;
+
+        // quando destravado, abre um espaco vazio tracejado/esmaecido exatamente onde o card vai ficar
+        if (drag.canReorder && drag.grid && drag.cardEl.parentElement === drag.grid) {
+          const ghost = document.createElement('div');
+          ghost.className = 'post-card card-drop-ghost';
+          ghost.setAttribute('aria-hidden', 'true');
+          ghost.style.height = `${Math.max(96, Math.round(rect.height))}px`;
+          ghost.innerHTML = '<span class="card-drop-ghost-label">Soltar aqui</span>';
+          drag.grid.insertBefore(ghost, drag.cardEl);
+          drag.cardEl.classList.add('is-drag-source-hidden');
+          drag.ghostEl = ghost;
+        } else {
+          drag.cardEl.classList.add('is-dragging');
+        }
+
+        dragAutoScrollRaf = requestAnimationFrame(runDragAutoScroll);
+      }
+
+      e.preventDefault();
+      const x = e.clientX - drag.offsetX;
+      const y = e.clientY - drag.offsetY;
+      drag.floatingEl.style.transform = `translate3d(${x}px, ${y}px, 0) scale(0.98) rotate(1deg)`;
+
+      const overLinkBox = drag.canDropToLinkBox && isPointerOverLinkBox(e.clientX, e.clientY);
+      drag.overLinkBox = overLinkBox;
+      els.composerThreadBox.classList.toggle('is-drop-active', overLinkBox);
+      drag.floatingEl.classList.toggle('is-over-link-box', overLinkBox);
+      if (drag.ghostEl) drag.ghostEl.classList.toggle('is-muted-for-link', overLinkBox);
+
+      if (drag.canReorder && !overLinkBox) {
+        updateGhostPosition(drag, e.clientX, e.clientY);
+      }
+    };
+
+    const onCardPointerUp = async (e) => {
+      const drag = activeCardDrag;
+      if (!drag || e.pointerId !== drag.pointerId) return;
+
+      if (!drag.active) {
+        cleanupCardDrag(true);
+        return;
+      }
+
+      suppressNextBoardClick = true;
+      setTimeout(() => {
+        suppressNextBoardClick = false;
+      }, 140);
+
+      const postId = drag.postId;
+      const droppedOnLinkBox = drag.overLinkBox && drag.canDropToLinkBox;
+      const movedDistance = Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY);
+
+      let nextVisibleOrder = null;
+      if (!droppedOnLinkBox && drag.canReorder && drag.ghostEl && drag.grid) {
+        nextVisibleOrder = [];
+        for (const child of Array.from(drag.grid.children)) {
+          if (child === drag.ghostEl) {
+            nextVisibleOrder.push(postId);
+          } else if (
+            child.classList.contains('post-card') &&
+            !child.classList.contains('is-drag-source-hidden') &&
+            child.dataset.postId
+          ) {
+            nextVisibleOrder.push(child.dataset.postId);
+          }
+        }
+      }
+
+      const wasLocked = !drag.canReorder;
+      cleanupCardDrag(true);
+
+      if (droppedOnLinkBox) {
+        if (!state.posts.some((p) => p.id === postId)) return;
+        if (state.composerSelectedCardIds.includes(postId)) {
+          renderBoard();
+          return showToast('Este card já está na box de ligações.');
+        }
+        state.composerSelectedCardIds.push(postId);
+        renderComposerThreadChips();
+        renderBoard();
+        return;
+      }
+
+      if (nextVisibleOrder && nextVisibleOrder.length >= 2) {
+        await applyBoardVisualOrder(nextVisibleOrder);
+        return;
+      }
+
+      if (wasLocked && movedDistance > 45) {
+        showToast('Ordem fixa ativada — clique no cadeado no topo para mover cards ou solte na box de ligações.');
+      }
+    };
+
+    const onCardPointerCancel = () => {
+      cleanupCardDrag(true);
+    };
+
+    // impede o arraste nativo de imagem/texto interferir no Pointer Events dos cards
+    els.kanbanColumns.addEventListener('dragstart', (e) => {
+      if (!state.orderLocked || canDragCardsToLinkBox()) {
+        e.preventDefault();
+      }
+    });
+
+    els.kanbanColumns.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      const canReorder = !state.orderLocked;
+      const canDropToLinkBox = canDragCardsToLinkBox();
+      if (!canReorder && !canDropToLinkBox) return;
+
+      const card = e.target.closest('.post-card');
+      if (!card || !card.dataset.postId) return;
+      if (e.target.closest('button, a, input, textarea, select, iframe, label, [data-stop-card]')) return;
+
+      // em tela touch, exige segurar na alca de arraste para nao atrapalhar a rolagem da pagina
+      if (e.pointerType === 'touch' && !e.target.closest('.drag-handle')) return;
+
+      cleanupCardDrag(true);
+      activeCardDrag = {
+        pointerId: e.pointerId,
+        postId: card.dataset.postId,
+        cardEl: card,
+        grid: card.closest('.cards-board-grid'),
+        startX: e.clientX,
+        startY: e.clientY,
+        lastX: e.clientX,
+        lastY: e.clientY,
+        offsetX: 0,
+        offsetY: 0,
+        canReorder,
+        canDropToLinkBox,
+        overLinkBox: false,
+        active: false,
+        floatingEl: null,
+        ghostEl: null,
+      };
+
+      window.addEventListener('pointermove', onCardPointerMove, { passive: false });
+      window.addEventListener('pointerup', onCardPointerUp);
+      window.addEventListener('pointercancel', onCardPointerCancel);
+      window.addEventListener('keydown', onCardDragKeydown);
     });
 
     // seletor de 7 cores e acoes da box de ligacoes
@@ -4944,49 +5519,6 @@
       if (e.target === els.pickerModalBackdrop) closePostPicker();
     });
 
-    // arrastar cards do Quadro (para reordenar quando destravado, ou soltar na box de ligacoes)
-    els.kanbanColumns.addEventListener('dragstart', (e) => {
-      if (state.orderLocked && !canDragCardsToLinkBox()) return;
-      const card = e.target.closest('.post-card');
-      if (!card) return;
-      state.draggingPostId = card.dataset.postId;
-      e.dataTransfer.effectAllowed = state.orderLocked ? 'copy' : 'copyMove';
-      e.dataTransfer.setData('text/plain', state.draggingPostId);
-      requestAnimationFrame(() => card.classList.add('is-dragging'));
-    });
-
-    els.kanbanColumns.addEventListener('dragover', (e) => {
-      if (state.orderLocked || !state.draggingPostId) return;
-      const card = e.target.closest('.post-card');
-      if (!card || card.dataset.postId === state.draggingPostId) return;
-      e.preventDefault();
-      els.kanbanColumns.querySelectorAll('.post-card.is-drag-over').forEach((el) => {
-        if (el !== card) el.classList.remove('is-drag-over');
-      });
-      card.classList.add('is-drag-over');
-    });
-
-    els.kanbanColumns.addEventListener('dragleave', (e) => {
-      const card = e.target.closest('.post-card');
-      if (card && !card.contains(e.relatedTarget)) card.classList.remove('is-drag-over');
-    });
-
-    els.kanbanColumns.addEventListener('drop', async (e) => {
-      if (state.orderLocked || !state.draggingPostId) return;
-      const card = e.target.closest('.post-card');
-      if (!card) return;
-      e.preventDefault();
-      const draggedId = state.draggingPostId;
-      state.draggingPostId = null;
-      els.kanbanColumns.querySelectorAll('.is-dragging, .is-drag-over').forEach((el) => el.classList.remove('is-dragging', 'is-drag-over'));
-      await reorderBoardCard(draggedId, card.dataset.postId);
-    });
-
-    els.kanbanColumns.addEventListener('dragend', () => {
-      state.draggingPostId = null;
-      els.kanbanColumns.querySelectorAll('.is-dragging, .is-drag-over').forEach((el) => el.classList.remove('is-dragging', 'is-drag-over'));
-    });
-
     // checklists clicaveis nos cards
     els.kanbanColumns.addEventListener('change', async (e) => {
       const box = e.target.closest('[data-md-check-post]');
@@ -4997,6 +5529,12 @@
 
     // cliques gerais nos cards do quadro
     els.kanbanColumns.addEventListener('click', async (e) => {
+      if (suppressNextBoardClick) {
+        suppressNextBoardClick = false;
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
       const touchMove = e.target.closest('[data-touch-move]');
       if (touchMove) {
         e.stopPropagation();
@@ -5696,6 +6234,7 @@
 
       if (e.key !== 'Escape') return;
       toggleMoreMenu(false);
+      if (state.timelineCalendarOpen) return setTimelineCalendarOpen(false);
       if (state.openCardMenuPostId) {
         state.openCardMenuPostId = null;
         return renderBoard();

@@ -2712,33 +2712,260 @@ button {
 }
 
 .timeline-date-filters {
-  display: flex;
-  align-items: flex-end;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.date-filter-field {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--text-muted);
+  align-items: flex-end;
+  gap: 8px;
 }
 
-.date-filter-field input {
-  padding: 6px 9px;
-  border-radius: 8px;
-  border: 1px solid var(--border-subtle);
+.timeline-cal-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.timeline-cal-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 13px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-strong);
   background: var(--bg-surface);
   color: var(--text-primary);
   font-size: 12.5px;
-  outline: none;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: all var(--transition);
 }
 
-.date-filter-field input:focus {
+.timeline-cal-trigger:hover,
+.timeline-cal-trigger.is-open {
   border-color: var(--accent);
+  background: var(--bg-elevated);
+}
+
+.timeline-cal-trigger.has-filter {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.timeline-cal-chevron {
+  transition: transform 160ms ease;
+  opacity: 0.78;
+}
+
+.timeline-cal-trigger.is-open .timeline-cal-chevron {
+  transform: rotate(180deg);
+}
+
+.timeline-cal-clear {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: 16px;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  transition: all var(--transition);
+}
+
+.timeline-cal-clear:hover {
+  border-color: var(--danger);
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.timeline-cal-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 42;
+  width: 312px;
+  padding: 13px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  box-shadow: 0 20px 44px rgba(4, 15, 23, 0.5), 0 0 0 1px rgba(200, 238, 241, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.timeline-cal-presets {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+}
+
+.cal-preset-btn {
+  padding: 5px 6px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: all var(--transition);
+}
+
+.cal-preset-btn:hover {
+  border-color: var(--accent-border);
+  color: var(--text-primary);
+}
+
+.cal-preset-btn.is-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.timeline-cal-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.timeline-cal-month {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: -0.01em;
+}
+
+.cal-nav-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  display: grid;
+  place-items: center;
+  transition: all var(--transition);
+}
+
+.cal-nav-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.timeline-cal-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 3px;
+  text-align: center;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.timeline-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 3px;
+}
+
+.cal-day-spacer {
+  height: 36px;
+}
+
+.cal-day-btn {
+  position: relative;
+  height: 36px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 12.5px;
+  font-weight: 500;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  transition: all var(--transition);
+}
+
+.cal-day-btn:hover {
+  background: var(--bg-elevated);
+  border-color: var(--border-strong);
+}
+
+.cal-day-btn.is-today {
+  border-color: var(--accent-border);
+  font-weight: 700;
+}
+
+.cal-day-btn.is-in-range {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-radius: 6px;
+}
+
+.cal-day-btn.is-selected-single,
+.cal-day-btn.is-range-start,
+.cal-day-btn.is-range-end {
+  background: var(--accent);
+  color: var(--accent-contrast);
+  border-color: var(--accent);
+  font-weight: 700;
+}
+
+.cal-day-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #f07167;
+  position: absolute;
+  bottom: 4px;
+}
+
+.cal-day-btn.is-selected-single .cal-day-dot,
+.cal-day-btn.is-range-start .cal-day-dot,
+.cal-day-btn.is-range-end .cal-day-dot {
+  background: var(--accent-contrast);
+}
+
+.timeline-cal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.timeline-cal-hint {
+  font-size: 11px;
+  color: var(--text-muted);
+  line-height: 1.3;
+}
+
+.cal-done-btn {
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  font-size: 11.5px;
+  font-weight: 600;
+  flex-shrink: 0;
+  transition: all var(--transition);
+}
+
+.cal-done-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 .timeline-list {
@@ -3563,6 +3790,8 @@ button {
 
 .post-card.is-link-draggable {
   cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .post-card.is-link-draggable:active {
@@ -3971,12 +4200,26 @@ button {
 }
 
 .timeline-item.is-pinned {
-  border-color: var(--accent-border);
+  border: 2px solid var(--accent);
+  border-left: 4px solid var(--accent);
+  background: linear-gradient(135deg, var(--accent-soft) 0%, var(--bg-surface) 44%);
+  box-shadow: 0 0 0 3px var(--accent-soft), 0 8px 22px rgba(4, 15, 23, 0.24);
+}
+
+.timeline-item.is-pinned:hover {
+  border-color: var(--accent);
+  border-left-color: var(--accent);
+  box-shadow: 0 0 0 4px var(--accent-soft), 0 10px 26px rgba(4, 15, 23, 0.34);
+}
+
+.sidebar-group-card.is-pinned {
+  border: 1.5px solid var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
 }
 
 .timeline-item-wrap.is-pinned-wrap .timeline-rail-dot {
   background: var(--accent);
-  box-shadow: 0 0 0 2px var(--accent-soft);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 .saved-item-actions {
@@ -4115,13 +4358,21 @@ button {
   color: #fff;
 }
 
-/* Drag & Drop nos cards (ativo somente com cadeado aberto) */
+/* Drag & Drop via Pointer Events nos cards */
 .post-card.is-draggable {
   cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .post-card.is-draggable:active {
   cursor: grabbing;
+}
+
+.post-card.is-draggable img,
+.post-card.is-link-draggable img {
+  -webkit-user-drag: none;
+  pointer-events: none;
 }
 
 .drag-handle {
@@ -4130,19 +4381,90 @@ button {
   color: var(--text-muted);
   margin-right: 2px;
   cursor: grab;
+  touch-action: none;
+}
+
+body.is-card-dragging,
+body.is-card-dragging * {
+  cursor: grabbing !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
 }
 
 .post-card.is-dragging {
-  opacity: 0.42;
+  opacity: 0.4;
   transform: scale(0.98);
   border-style: dashed;
   border-color: var(--accent);
 }
 
-.post-card.is-drag-over {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
-  transform: translateY(-2px);
+.post-card.is-drag-source-hidden {
+  display: none !important;
+}
+
+/* Card flutuante levemente translucido que acompanha o ponteiro durante o arraste */
+.post-card.card-drag-floating {
+  position: fixed !important;
+  left: 0 !important;
+  top: 0 !important;
+  margin: 0 !important;
+  z-index: 90 !important;
+  pointer-events: none !important;
+  opacity: 0.72 !important;
+  border-color: var(--accent) !important;
+  box-shadow: 0 22px 44px rgba(4, 15, 23, 0.45), 0 0 0 1.5px var(--accent-border) !important;
+  backdrop-filter: blur(2px);
+  will-change: transform;
+  transition: opacity 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease !important;
+}
+
+.post-card.card-drag-floating.is-over-link-box {
+  opacity: 0.78 !important;
+  border-color: #f07167 !important;
+  box-shadow: 0 18px 36px rgba(240, 113, 103, 0.35), 0 0 0 2px rgba(240, 113, 103, 0.68) !important;
+}
+
+/* Espaco vazio tracejado/esmaecido que abre na grade mostrando onde o card vai ficar */
+.post-card.card-drop-ghost {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  border: 2px dashed var(--accent-border) !important;
+  background: rgba(200, 238, 241, 0.05) !important;
+  box-shadow: inset 0 0 0 1px rgba(200, 238, 241, 0.08) !important;
+  transform: none !important;
+  pointer-events: none !important;
+  animation: ghostPulse 1.6s ease-in-out infinite;
+  transition: opacity 0.16s ease !important;
+}
+
+[data-theme="light"] .post-card.card-drop-ghost {
+  background: rgba(37, 75, 88, 0.06) !important;
+  box-shadow: inset 0 0 0 1px rgba(37, 75, 88, 0.1) !important;
+}
+
+.post-card.card-drop-ghost.is-muted-for-link {
+  opacity: 0.32;
+}
+
+.card-drop-ghost-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+  opacity: 0.8;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+  user-select: none;
+}
+
+@keyframes ghostPulse {
+  0%, 100% {
+    border-color: var(--accent);
+  }
+  50% {
+    border-color: var(--accent-border);
+  }
 }
 
 /* Menu ⋮ compacto dentro do card */
@@ -4856,11 +5178,16 @@ button {
   border-radius: 50%;
   background: var(--accent);
   color: var(--accent-contrast);
-  font-size: 16px;
-  font-weight: 700;
-  display: grid;
-  place-items: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  line-height: 0;
   flex-shrink: 0;
+}
+
+.desktop-plus-dot svg {
+  display: block;
 }
 
 .desktop-collapsed-trigger kbd {
@@ -5424,5 +5751,30 @@ button {
 
   .mobile-reader-card-viewport {
     padding: 12px 42px 20px;
+  }
+
+  .timeline-date-filters {
+    width: 100%;
+    align-items: stretch;
+  }
+
+  .timeline-cal-controls {
+    width: 100%;
+  }
+
+  .timeline-cal-trigger {
+    flex: 1;
+    justify-content: space-between;
+  }
+
+  .timeline-cal-panel {
+    position: static;
+    width: 100%;
+    box-shadow: var(--shadow-card);
+  }
+
+  .cal-day-btn,
+  .cal-day-spacer {
+    height: 40px;
   }
 }
