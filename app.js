@@ -4795,6 +4795,24 @@
       if (openSaved) openSavedDetailModal(openSaved.dataset.sbOpenSaved);
     });
 
+    // fecha o modal ao clicar fora somente se o clique comecou e terminou no fundo (evita fechar ao selecionar texto)
+    // no celular, tocar no fundo nao fecha o modal — apenas o botao X ou o Voltar do aparelho
+    const bindSafeBackdropClose = (backdropEl, onClose, allowOnMobile = false) => {
+      if (!backdropEl) return;
+      let startedOnBackdrop = false;
+      backdropEl.addEventListener('pointerdown', (e) => {
+        startedOnBackdrop = (allowOnMobile || !isMobileViewport()) && e.target === backdropEl;
+      });
+      backdropEl.addEventListener('pointercancel', () => {
+        startedOnBackdrop = false;
+      });
+      backdropEl.addEventListener('click', (e) => {
+        const shouldClose = startedOnBackdrop && (allowOnMobile || !isMobileViewport()) && e.target === backdropEl;
+        startedOnBackdrop = false;
+        if (shouldClose) onClose();
+      });
+    };
+
     // botoes da barra de formatacao (negrito, italico, checklist, etc.)
     document.addEventListener('click', (e) => {
       const mdBtn = e.target.closest('.md-btn');
@@ -4857,9 +4875,7 @@
     els.closeSaveListModalBtn.addEventListener('click', closeSaveToListModal);
     els.cancelSaveListBtn.addEventListener('click', closeSaveToListModal);
     els.confirmSaveListBtn.addEventListener('click', confirmSaveToList);
-    els.saveListModalBackdrop.addEventListener('click', (e) => {
-      if (e.target === els.saveListModalBackdrop) closeSaveToListModal();
-    });
+    bindSafeBackdropClose(els.saveListModalBackdrop, closeSaveToListModal);
 
     // aba Guardados: calendario responsivo de datas e lista
     els.timelineCalToggleBtn.addEventListener('click', (e) => {
@@ -4950,9 +4966,7 @@
     });
     els.saveReflectionBtn.addEventListener('click', saveNoteToSavedItem);
     els.closeTimelineDetailBtn.addEventListener('click', closeSavedDetailModal);
-    els.timelineDetailBackdrop.addEventListener('click', (e) => {
-      if (e.target === els.timelineDetailBackdrop) closeSavedDetailModal();
-    });
+    bindSafeBackdropClose(els.timelineDetailBackdrop, closeSavedDetailModal);
 
     // barra inferior de criacao
     els.typeTabs.forEach((tab) => tab.addEventListener('click', () => setComposerType(tab.dataset.type)));
@@ -5028,9 +5042,7 @@
     els.closeMapPickerBtn.addEventListener('click', closeMapPickerModal);
     els.cancelMapPickerBtn.addEventListener('click', closeMapPickerModal);
     els.confirmMapPickerBtn.addEventListener('click', confirmMapPicker);
-    els.mapPickerBackdrop.addEventListener('click', (e) => {
-      if (e.target === els.mapPickerBackdrop) closeMapPickerModal();
-    });
+    bindSafeBackdropClose(els.mapPickerBackdrop, closeMapPickerModal);
     els.composerCard.addEventListener('keydown', (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
         e.preventDefault();
@@ -5515,9 +5527,7 @@
     els.pickerConfirmBtn.addEventListener('click', confirmPickerSelection);
     els.closePickerModalBtn.addEventListener('click', closePostPicker);
     els.pickerCancelBtn.addEventListener('click', closePostPicker);
-    els.pickerModalBackdrop.addEventListener('click', (e) => {
-      if (e.target === els.pickerModalBackdrop) closePostPicker();
-    });
+    bindSafeBackdropClose(els.pickerModalBackdrop, closePostPicker);
 
     // checklists clicaveis nos cards
     els.kanbanColumns.addEventListener('change', async (e) => {
@@ -5753,15 +5763,11 @@
     els.closeEditModalBtn.addEventListener('click', closeEditModal);
     els.cancelEditBtn.addEventListener('click', closeEditModal);
     els.saveEditBtn.addEventListener('click', saveEdit);
-    els.editModalBackdrop.addEventListener('click', (e) => {
-      if (e.target === els.editModalBackdrop) closeEditModal();
-    });
+    bindSafeBackdropClose(els.editModalBackdrop, closeEditModal);
 
     // modal de imagem
     els.lightboxClose.addEventListener('click', closeLightbox);
-    els.lightbox.addEventListener('click', (e) => {
-      if (e.target === els.lightbox) closeLightbox();
-    });
+    bindSafeBackdropClose(els.lightbox, closeLightbox);
     els.lightboxThumbs.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-thumb-src]');
       if (!btn) return;
@@ -5772,9 +5778,7 @@
     // modal de confirmacao
     els.closeConfirmDialogBtn.addEventListener('click', closeConfirmDialog);
     els.cancelConfirmDialogBtn.addEventListener('click', closeConfirmDialog);
-    els.confirmDialogBackdrop.addEventListener('click', (e) => {
-      if (e.target === els.confirmDialogBackdrop) closeConfirmDialog();
-    });
+    bindSafeBackdropClose(els.confirmDialogBackdrop, closeConfirmDialog);
     els.acceptConfirmDialogBtn.addEventListener('click', async () => {
       const fn = state.confirmAction;
       closeConfirmDialog();
@@ -5791,9 +5795,7 @@
     els.closeImportModeBtn.addEventListener('click', closeImportModeModal);
     els.cancelImportModeBtn.addEventListener('click', closeImportModeModal);
     els.confirmImportModeBtn.addEventListener('click', confirmPendingImport);
-    els.importModeBackdrop.addEventListener('click', (e) => {
-      if (e.target === els.importModeBackdrop) closeImportModeModal();
-    });
+    bindSafeBackdropClose(els.importModeBackdrop, closeImportModeModal);
 
     // tutorial passo a passo
     els.tourPrevBtn.addEventListener('click', () => {
@@ -5843,9 +5845,7 @@
     });
     els.closePrivacyModalBtn.addEventListener('click', closePrivacyModal);
     els.okPrivacyModalBtn.addEventListener('click', closePrivacyModal);
-    els.privacyModalBackdrop.addEventListener('click', (e) => {
-      if (e.target === els.privacyModalBackdrop) closePrivacyModal();
-    });
+    bindSafeBackdropClose(els.privacyModalBackdrop, closePrivacyModal);
     els.privacyExportBtn.addEventListener('click', () => {
       closePrivacyModal();
       exportBackupZip();
@@ -6155,7 +6155,7 @@
         setReaderSheetOpen(!state.mobileReader.sheetOpen);
       }
     });
-    els.readerSheetBackdrop.addEventListener('click', () => setReaderSheetOpen(false));
+    bindSafeBackdropClose(els.readerSheetBackdrop, () => setReaderSheetOpen(false), true);
     els.readerSheetSaveBtn.addEventListener('click', saveReaderSheetComment);
     els.readerSheetInput.addEventListener('keydown', (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
