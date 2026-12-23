@@ -18,9 +18,11 @@ import {
 import { isMobileViewport, pushMobileLayer, popMobileLayer, showToast } from '../utils/viewport.js';
 import { persistState, normalizeSavedItem } from '../services/db.js';
 import { renderMapBlockHtml, renderYouTubeBlockHtml, stopYouTubeByPrefix } from '../services/media.js';
+import { renderAudioPlaylistHtml } from '../services/audioPlayer.js';
 import { getThreadById, getThreadForPost, getThreadPostsChronological } from './threads.js';
-import { renderRightSidebar } from './board.js';
+import { renderRightSidebar, renderSearchFilterChips } from './board.js';
 import { openMobileReader, closeMobileReader, renderMobileReader } from './reader.js';
+import { moveSavedItemToTrash } from './trash.js';
 import { openConfirmDialog, renderAll } from '../ui/shell.js';
 
 // gera um arquivo .md legivel para cada item da aba Guardados dentro do backup .zip
@@ -161,6 +163,7 @@ function renderLinedCardContentHtml(post, contextPrefix = 'lined') {
   return `
     ${header}
     ${post.tipo === 'mapa' ? renderMapBlockHtml(post.endereco, `${contextPrefix}:${post.id}`, false, post.coordenadas) : ''}
+    ${post.tipo === 'letra' && post.audios?.length ? renderAudioPlaylistHtml(post.audios, `${contextPrefix}:${post.id}`) : ''}
     ${post.tipo === 'letra' && post.youtubeUrl ? renderYouTubeBlockHtml(post.youtubeUrl, `${contextPrefix}:${post.id}`) : ''}
     ${images.length ? `<img class="lined-card-img" src="${escapeHtml(images[0].dataUrl)}" alt="${escapeHtml(post.titulo || 'Imagem')}" />` : ''}
     ${textHtml}
@@ -372,6 +375,7 @@ function applyCalendarPreset(preset) {
 
 function renderSavedListView() {
   renderTimelineCalendar();
+  renderSearchFilterChips();
 
   const q = normalizeSearchText(state.searchQuery.trim());
   const fromTime = state.timelineDateFrom ? new Date(`${state.timelineDateFrom}T00:00:00`).getTime() : null;
@@ -382,8 +386,13 @@ function renderSavedListView() {
       const t = new Date(item.salvoEm).getTime();
       if (fromTime !== null && t < fromTime) return false;
       if (toTime !== null && t > toTime) return false;
+      if (state.boardTypeFilter !== 'todos') {
+        if (!(item.cards || []).some((c) => c.tipo === state.boardTypeFilter)) return false;
+      }
       if (q) {
-        const cardsText = item.cards.map((c) => `${c.titulo} ${c.artista} ${c.endereco} ${c.conteudo} ${c.descricao}`).join(' ');
+        const cardsText = item.cards
+          .map((c) => `${c.titulo} ${c.artista} ${c.endereco} ${c.conteudo} ${c.descricao} ${(c.audios || []).map((a) => a.name).join(' ')}`)
+          .join(' ');
         const notesText = (item.notas || []).map((n) => n.texto).join(' ');
         const hay = normalizeSearchText(`${item.titulo} ${cardsText} ${notesText} ${getDateSearchTokens(item.salvoEm)}`);
         if (!q.split(/\s+/).filter(Boolean).every((term) => hay.includes(term))) return false;
@@ -396,11 +405,15 @@ function renderSavedListView() {
     });
 
   if (!filtered.length) {
-    els.timelineList.innerHTML = `<div class="timeline-empty">${
-      state.savedItems.length === 0
-        ? 'Nenhum item guardado ainda. No Quadro, clique no ícone de marcador em qualquer card (ou em "Guardar sequência") para arquivar aqui.'
-        : 'Nenhum item encontrado para os filtros selecionados.'
-    }</div>`;
+    const hasFilter = Boolean(q || state.boardTypeFilter !== 'todos' || state.timelineDateFrom || state.timelineDateTo);
+    els.timelineList.innerHTML = `<div class="timeline-empty">
+      <p>${
+        state.savedItems.length === 0
+          ? 'Nenhum item guardado ainda. No Quadro, clique no ícone de marcador em qualquer card (ou em "Guardar sequência") para arquivar aqui.'
+          : 'Nenhum item encontrado para os filtros selecionados.'
+      }</p>
+      ${hasFilter && state.savedItems.length > 0 ? '<button type="button" class="secondary-btn btn-sm" data-clear-saved-filters="1">Limpar filtros</button>' : ''}
+    </div>`;
     return;
   }
 
@@ -520,16 +533,11 @@ function requestDeleteSavedItem(savedItemId) {
   const item = state.savedItems.find((i) => i.id === savedItemId);
   if (!item) return;
   openConfirmDialog({
-    title: 'Excluir dos Guardados?',
-    message: `Tem certeza que deseja excluir permanentemente "${item.titulo}"? As anotações deste item também serão removidas.`,
-    confirmLabel: 'Sim, excluir',
+    title: 'Mover para a Lixeira?',
+    message: `Deseja mover "${item.titulo}" para a Lixeira? Você poderá restaurá-lo depois em ⋮ → Lixeira (ou destruir definitivamente para liberar espaço).`,
+    confirmLabel: 'Mover para Lixeira',
     onConfirm: async () => {
-      state.savedItems = state.savedItems.filter((i) => i.id !== savedItemId);
-      if (state.activeSavedItemId === savedItemId) closeSavedDetailModal();
-      if (state.mobileReader.open && state.mobileReader.savedItemId === savedItemId) closeMobileReader();
-      await persistState();
-      renderAll();
-      showToast('Item excluído dos Guardados.');
+      await moveSavedItemToTrash(savedItemId);
     },
   });
 }

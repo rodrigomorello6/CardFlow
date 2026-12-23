@@ -5,6 +5,7 @@ import { renderMarkdownHtml, formatDateFull, getTypeLabel } from '../utils/forma
 import { pushMobileLayer, popMobileLayer, showToast } from '../utils/viewport.js';
 import { persistState } from '../services/db.js';
 import { renderMapBlockHtml, renderYouTubeBlockHtml, stopYouTubeByPrefix } from '../services/media.js';
+import { renderAudioPlaylistHtml } from '../services/audioPlayer.js';
 import { getThreadById, getThreadColor, getThreadPostsChronological } from './threads.js';
 import { renderRightSidebar } from './board.js';
 import { renderSavedListView } from './saved.js';
@@ -142,6 +143,7 @@ function renderMobileReader() {
       </div>
       ${headerHtml}
       ${isMap ? renderMapBlockHtml(card.endereco, `${playPrefix}:${card.id}`, false, card.coordenadas) : ''}
+      ${isLyrics && card.audios?.length ? renderAudioPlaylistHtml(card.audios, `${playPrefix}:${card.id}`) : ''}
       ${isLyrics && card.youtubeUrl ? renderYouTubeBlockHtml(card.youtubeUrl, `${playPrefix}:${card.id}`) : ''}
       ${imagesHtml}
       ${textHtml}

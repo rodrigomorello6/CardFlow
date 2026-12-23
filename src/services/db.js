@@ -1,8 +1,8 @@
 // persistencia IndexedDB + fallback localStorage, normalizacao de dados e exemplos iniciais
-import { STORAGE_KEY, DB_NAME, STORE_NAME, STATE_RECORD_ID, THREAD_PALETTE } from '../state/constants.js';
+import { STORAGE_KEY, LAST_BACKUP_KEY, DB_NAME, STORE_NAME, STATE_RECORD_ID, THREAD_PALETTE } from '../state/constants.js';
 import { state, els } from '../state/store.js';
-import { escapeHtml, generateId, sanitizeCoords, sanitizeId, sanitizeImagesList } from '../utils/sanitize.js';
-import { createCardSnapshot, getPostSummary } from '../utils/format.js';
+import { escapeHtml, generateId, sanitizeCoords, sanitizeId, sanitizeImagesList, sanitizeAudiosList } from '../utils/sanitize.js';
+import { createCardSnapshot, formatDateShort, getPostSummary } from '../utils/format.js';
 import { showToast } from '../utils/viewport.js';
 
 // gera uma imagem svg simples pros cards de demonstracao nao dependerem de link externo
@@ -221,6 +221,7 @@ async function persistState() {
     posts: state.posts,
     threads: state.threads,
     savedItems: state.savedItems,
+    trash: state.trash,
     sortOrder: state.sortOrder,
     boardOrder: state.boardOrder,
   };
@@ -263,6 +264,7 @@ function normalizePost(raw) {
     conteudo: String(raw?.conteudo || ''),
     descricao: String(raw?.descricao || ''),
     imagens: sanitizeImagesList(raw?.imagens),
+    audios: sanitizeAudiosList(raw?.audios),
     criadoEm: raw?.criadoEm || new Date().toISOString(),
     atualizadoEm: raw?.atualizadoEm || raw?.criadoEm || new Date().toISOString(),
   };
@@ -306,15 +308,34 @@ function normalizeSavedItem(raw) {
   };
 }
 
+function normalizeTrashEntry(raw) {
+  if (!raw || !raw.item) return null;
+  const kind = raw.kind === 'saved' ? 'saved' : 'post';
+  const item = kind === 'saved' ? normalizeSavedItem(raw.item) : normalizePost(raw.item);
+  return {
+    id: sanitizeId(raw.id, 'trash'),
+    kind,
+    item,
+    deletedAt: raw.deletedAt || new Date().toISOString(),
+    prevBoardIndex: typeof raw.prevBoardIndex === 'number' ? raw.prevBoardIndex : -1,
+    prevSavedIndex: typeof raw.prevSavedIndex === 'number' ? raw.prevSavedIndex : -1,
+    prevThreadSnapshots: Array.isArray(raw.prevThreadSnapshots)
+      ? raw.prevThreadSnapshots.map((t, idx) => normalizeThread(t, idx))
+      : [],
+  };
+}
+
 // converte backups de versoes antigas do app para o formato atual sem perder dados
 function migrateLoadedState(saved) {
   if (saved.schemaVersion === 4 && Array.isArray(saved.savedItems)) {
     const threads = (saved.threads || []).map((t, idx) => normalizeThread(t, idx));
     const needsColorBackfill = (saved.threads || []).some((t) => typeof t?.colorIndex !== 'number');
+    const trash = Array.isArray(saved.trash) ? saved.trash.map(normalizeTrashEntry).filter(Boolean) : [];
     return {
       posts: (saved.posts || []).map(normalizePost),
       threads,
       savedItems: (saved.savedItems || []).map(normalizeSavedItem),
+      trash,
       boardOrder: Array.isArray(saved.boardOrder) ? saved.boardOrder : [],
       migrated: needsColorBackfill,
     };
@@ -373,18 +394,23 @@ function migrateLoadedState(saved) {
     });
   }
 
-  return { posts, threads, savedItems, boardOrder: [], migrated: true };
+  return { posts, threads, savedItems, trash: [], boardOrder: [], migrated: true };
 }
 
 function updateStorageStats() {
   const p = state.posts.length;
   const s = state.savedItems.length;
+  const t = state.trash.length;
   els.storageStats.textContent =
     s > 0
       ? `${p} no quadro · ${s} ${s === 1 ? 'guardado' : 'guardados'}`
       : `${p} ${p === 1 ? 'card' : 'cards'}`;
   els.savedNavCount.textContent = String(s);
   els.savedNavCount.classList.toggle('hidden', s === 0);
+  if (els.trashMenuCount) {
+    els.trashMenuCount.textContent = String(t);
+    els.trashMenuCount.classList.toggle('hidden', t === 0);
+  }
 }
 
 
@@ -404,7 +430,18 @@ async function updateStorageEstimate() {
   } catch {
     // mantem texto padrao
   }
-  els.moreMenuStorageInfo.innerHTML = `<strong>100% salvo neste navegador</strong><span>${escapeHtml(detail)}</span>`;
+
+  let backupInfo = 'Nenhum backup .zip salvo ainda';
+  try {
+    const lastIso = localStorage.getItem(LAST_BACKUP_KEY);
+    if (lastIso && !Number.isNaN(new Date(lastIso).getTime())) {
+      backupInfo = `Último backup .zip: ${formatDateShort(lastIso)}`;
+    }
+  } catch {
+    // ignora erro de localStorage
+  }
+
+  els.moreMenuStorageInfo.innerHTML = `<strong>100% salvo neste navegador</strong><span>${escapeHtml(detail)}</span><span class="more-menu-backup-note">${escapeHtml(backupInfo)}</span>`;
 }
 
 
@@ -417,6 +454,7 @@ export {
   normalizePost,
   normalizeThread,
   normalizeSavedItem,
+  normalizeTrashEntry,
   migrateLoadedState,
   updateStorageStats,
   updateStorageEstimate,

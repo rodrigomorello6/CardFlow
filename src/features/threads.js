@@ -111,16 +111,19 @@ function getBoardPostsFiltered() {
   const filtered = state.posts.filter((post) => {
     if (activeSet.has(post.id)) return true;
 
-    if (state.boardTypeFilter === 'em_fio') {
+    if (state.boardConnectedOnly) {
       const th = getThreadForPost(post.id);
       if (!th || th.cardIds.length < 2) return false;
-    } else if (state.boardTypeFilter !== 'todos' && post.tipo !== state.boardTypeFilter) {
+    }
+
+    if (state.boardTypeFilter !== 'todos' && post.tipo !== state.boardTypeFilter) {
       return false;
     }
 
     if (q) {
+      const audioNames = (post.audios || []).map((a) => a.name).join(' ');
       const hay = normalizeSearchText(
-        `${post.titulo} ${post.artista} ${post.endereco} ${post.conteudo} ${post.descricao} ${getDateSearchTokens(post.criadoEm)}`
+        `${post.titulo} ${post.artista} ${post.endereco} ${post.conteudo} ${post.descricao} ${audioNames} ${getDateSearchTokens(post.criadoEm)}`
       );
       const terms = q.split(/\s+/).filter(Boolean);
       if (!terms.every((t) => hay.includes(t))) return false;

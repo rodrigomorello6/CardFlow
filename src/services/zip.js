@@ -206,6 +206,13 @@ function dataUrlToBytes(dataUrl) {
   else if (mime.includes('svg')) ext = 'svg';
   else if (mime.includes('webp')) ext = 'webp';
   else if (mime.includes('gif')) ext = 'gif';
+  else if (mime.includes('mpeg') || mime.includes('mp3')) ext = 'mp3';
+  else if (mime.includes('wav')) ext = 'wav';
+  else if (mime.includes('ogg') || mime.includes('opus')) ext = 'ogg';
+  else if (mime.includes('mp4') || mime.includes('m4a')) ext = 'm4a';
+  else if (mime.includes('aac')) ext = 'aac';
+  else if (mime.includes('flac')) ext = 'flac';
+  else if (mime.includes('audio/webm')) ext = 'webm';
 
   let bytes;
   if (cabecalho.includes(';base64')) {
@@ -237,6 +244,13 @@ function mimeFromFilename(filename) {
   if (lower.endsWith('.svg')) return 'image/svg+xml';
   if (lower.endsWith('.webp')) return 'image/webp';
   if (lower.endsWith('.gif')) return 'image/gif';
+  if (lower.endsWith('.mp3')) return 'audio/mpeg';
+  if (lower.endsWith('.wav')) return 'audio/wav';
+  if (lower.endsWith('.ogg') || lower.endsWith('.opus')) return 'audio/ogg';
+  if (lower.endsWith('.m4a')) return 'audio/mp4';
+  if (lower.endsWith('.aac')) return 'audio/aac';
+  if (lower.endsWith('.flac')) return 'audio/flac';
+  if (lower.endsWith('.webm')) return 'audio/webm';
   return 'image/jpeg';
 }
 

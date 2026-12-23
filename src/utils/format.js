@@ -1,5 +1,6 @@
 // formatacao de Markdown, datas e resumos dos cards
-import { escapeHtml, sanitizeCoords } from './sanitize.js';
+import { SEARCH_FILTERS } from '../state/constants.js';
+import { escapeHtml, normalizeSearchText, sanitizeCoords } from './sanitize.js';
 
 // formatacao basica de texto (negrito, italico, lista, checklist) convertida em html seguro
 function formatInlineMd(escapedLine) {
@@ -192,6 +193,11 @@ function getPostSummary(post) {
   const raw = (post.tipo === 'imagem' ? post.descricao : post.conteudo) || '';
   const firstLine = stripMdPlain(raw).split('\n').find((l) => l.trim()) || '';
   if (firstLine) return firstLine.length > 52 ? `${firstLine.slice(0, 52)}…` : firstLine;
+  if (post.audios?.length) {
+    return post.audios.length === 1
+      ? post.audios[0].name
+      : `Playlist (${post.audios.length} músicas)`;
+  }
   if (post.imagens?.length) {
     return `${post.imagens.length} ${post.imagens.length === 1 ? 'imagem' : 'imagens'}`;
   }
@@ -211,8 +217,61 @@ function createCardSnapshot(post) {
     coordenadas: sanitizeCoords(post.coordenadas),
     youtubeUrl: post.youtubeUrl || '',
     imagens: (post.imagens || []).map((img) => ({ ...img })),
+    audios: (post.audios || []).map((a) => ({ ...a })),
     criadoEm: post.criadoEm,
   };
+}
+
+// extrai o id de 11 caracteres de qualquer link comum do youtube
+function extractYouTubeId(url) {
+  if (!url) return null;
+  const match = String(url)
+    .trim()
+    .match(/(?:youtube\.com\/watch\?.*v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/shorts\/|music\.youtube\.com\/watch\?.*v=)([a-zA-Z0-9_-]{11})/);
+  return match ? match[1] : null;
+}
+
+// formata segundos de audio em mm:ss (ex: 84 -> 01:24)
+function formatAudioTime(seconds) {
+  if (!Number.isFinite(seconds) || seconds < 0) return '00:00';
+  const total = Math.floor(seconds);
+  const mins = Math.floor(total / 60);
+  const secs = total % 60;
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
+
+// identifica se o usuario digitou um filtro direto (ex: "fotos: praia") ou esta digitando um prefixo ("/fot", "mus")
+function matchSearchFilterSuggestions(rawInput, activeView = 'board') {
+  const available = SEARCH_FILTERS.filter((f) => activeView === 'board' || f.kind === 'type');
+  const trimmed = String(rawInput || '').trim();
+  if (!trimmed || trimmed === '/') {
+    return { mode: trimmed === '/' ? 'slash' : 'all', matches: available, directFilter: null, restQuery: '' };
+  }
+
+  // verifica se ja digitou "prefixo:" completo no inicio (ex: "fotos: praia" ou "musica:")
+  const colonMatch = trimmed.match(/^\/?([a-zA-ZÀ-ÿ]+):\s*(.*)$/);
+  if (colonMatch) {
+    const token = normalizeSearchText(colonMatch[1]);
+    const found = available.find((f) => f.aliases.includes(token));
+    if (found) {
+      return { mode: 'direct', matches: [found], directFilter: found, restQuery: colonMatch[2] || '' };
+    }
+  }
+
+  // sugere filtros quando comeca com "/" ou bate com o inicio de algum apelido (ex: "fot", "mus", "map")
+  const hasSlash = trimmed.startsWith('/');
+  const cleanToken = normalizeSearchText(hasSlash ? trimmed.slice(1) : trimmed);
+  if (!cleanToken) {
+    return { mode: 'slash', matches: available, directFilter: null, restQuery: '' };
+  }
+  if (!hasSlash && cleanToken.includes(' ')) {
+    return { mode: 'text', matches: [], directFilter: null, restQuery: trimmed };
+  }
+
+  const matches = available.filter(
+    (f) => f.aliases.some((alias) => alias.startsWith(cleanToken)) || normalizeSearchText(f.label).startsWith(cleanToken)
+  );
+  return { mode: hasSlash ? 'slash' : matches.length ? 'prefix' : 'text', matches, directFilter: null, restQuery: trimmed };
 }
 
 
@@ -248,6 +307,9 @@ export {
   stripMdPlain,
   getPostSummary,
   createCardSnapshot,
+  extractYouTubeId,
+  formatAudioTime,
+  matchSearchFilterSuggestions,
   toDateKey,
   formatShortDateKey,
 };

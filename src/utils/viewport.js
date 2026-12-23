@@ -57,16 +57,39 @@ function popMobileLayer(key, fromPopstate = false) {
 }
 
 
-// feedback de toast e modal ampliado de imagem
-function showToast(message) {
+// feedback de toast (com botao opcional ex: "Desfazer")
+let toastHideTimer = null;
+
+function showToast(message, options = {}) {
+  const { actionLabel = '', onAction = null, duration = actionLabel ? 5000 : 2800 } = options || {};
+  clearTimeout(toastHideTimer);
+
   const toast = document.createElement('div');
   toast.className = 'toast';
-  toast.textContent = message;
+
+  const msgSpan = document.createElement('span');
+  msgSpan.className = 'toast-msg';
+  msgSpan.textContent = message;
+  toast.appendChild(msgSpan);
+
+  if (actionLabel && typeof onAction === 'function') {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'toast-action-btn';
+    btn.textContent = actionLabel;
+    btn.addEventListener('click', () => {
+      clearTimeout(toastHideTimer);
+      toast.remove();
+      onAction();
+    });
+    toast.appendChild(btn);
+  }
+
   els.toastContainer.innerHTML = '';
   els.toastContainer.appendChild(toast);
-  setTimeout(() => {
+  toastHideTimer = setTimeout(() => {
     if (toast.isConnected) toast.remove();
-  }, 2800);
+  }, duration);
 }
 
 // fecha o modal ao clicar fora somente se o clique comecou e terminou no fundo (evita fechar ao selecionar texto)

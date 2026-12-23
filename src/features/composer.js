@@ -7,6 +7,7 @@ import {
   normalizeSearchText,
   sanitizeCoords,
   compressImageFile,
+  readAudioFile,
 } from '../utils/sanitize.js';
 import {
   formatDateShort,
@@ -46,6 +47,7 @@ import {
   mergeCardsIntoThread,
 } from './threads.js';
 import { applyBoardZoomColumns, activateThreadAtCard, renderBoard, drawFlowLines, renderRightSidebar } from './board.js';
+import { movePostToTrash } from './trash.js';
 import { openConfirmDialog, renderAll } from '../ui/shell.js';
 
 // controle do dock no PC (expandido lado a lado ou recolhido na barra compacta)
@@ -230,7 +232,61 @@ async function applyComposerLinksNow() {
   }
 }
 
-// barra inferior de ligacoes: exibe os cards soltos na ordem exata (1 -> 2 -> 3) com X para remover
+// monta uma miniatura leve do card dentro da box de ligacoes (sem iframes pesados)
+function renderLinkMiniCardHtml(post, idx, colorHex) {
+  const typeLabel = getTypeLabel(post.tipo);
+  let bodyHtml = '';
+
+  if (post.tipo === 'imagem' && post.imagens?.length) {
+    const cover = post.imagens[0];
+    bodyHtml = `
+      <div class="link-mini-thumb-wrap">
+        <img class="link-mini-thumb" src="${escapeHtml(cover.dataUrl)}" alt="${escapeHtml(post.titulo || 'Imagem')}" loading="lazy" />
+      </div>
+      ${post.titulo ? `<div class="link-mini-title">${escapeHtml(post.titulo)}</div>` : ''}
+    `;
+  } else if (post.tipo === 'letra') {
+    const title = post.titulo || post.artista || (post.audios?.[0]?.name) || 'Música';
+    const sub = post.artista && post.titulo ? post.artista : '';
+    const extra = post.audios?.length
+      ? `♪ ${post.audios.length} ${post.audios.length === 1 ? 'faixa' : 'faixas'}`
+      : post.youtubeUrl
+        ? '▶ YouTube'
+        : stripMdPlain(post.conteudo || '').slice(0, 42);
+    bodyHtml = `
+      <div class="link-mini-title">${escapeHtml(title)}</div>
+      ${sub ? `<div class="link-mini-sub">${escapeHtml(sub)}</div>` : ''}
+      ${extra ? `<div class="link-mini-excerpt">${escapeHtml(extra)}</div>` : ''}
+    `;
+  } else if (post.tipo === 'mapa') {
+    const title = post.titulo || post.endereco || 'Local';
+    const addr = post.titulo && post.endereco ? post.endereco : stripMdPlain(post.conteudo || '').slice(0, 44);
+    bodyHtml = `
+      <div class="link-mini-title">${escapeHtml(title)}</div>
+      ${addr ? `<div class="link-mini-excerpt">📍 ${escapeHtml(addr)}</div>` : ''}
+    `;
+  } else {
+    const title = post.titulo || '';
+    const excerpt = stripMdPlain(post.conteudo || '').slice(0, 56);
+    bodyHtml = `
+      ${title ? `<div class="link-mini-title">${escapeHtml(title)}</div>` : ''}
+      ${excerpt ? `<div class="link-mini-excerpt">${escapeHtml(excerpt)}</div>` : ''}
+    `;
+  }
+
+  return `
+    <div class="link-mini-card is-ordered-chip" style="--chip-color:${colorHex};" draggable="true" data-link-chip-id="${post.id}" title="Arraste para reordenar · ${escapeHtml(getPostSummary(post))}">
+      <div class="link-mini-top">
+        <span class="link-chip-order">${idx + 1}</span>
+        <span class="link-mini-type type-badge ${post.tipo}">${escapeHtml(typeLabel)}</span>
+        <button type="button" class="link-mini-remove" data-remove-composer-link="${post.id}" title="Tirar da amarração" aria-label="Tirar card da amarração">&times;</button>
+      </div>
+      <div class="link-mini-body">${bodyHtml}</div>
+    </div>
+  `;
+}
+
+// barra inferior de ligacoes: exibe miniaturas dos cards na ordem exata (Miniatura 1 -> Miniatura 2 -> Miniatura 3)
 function renderComposerThreadChips() {
   state.composerSelectedCardIds = state.composerSelectedCardIds.filter((id) =>
     state.posts.some((p) => p.id === id)
@@ -242,26 +298,22 @@ function renderComposerThreadChips() {
     .filter(Boolean);
 
   if (!selectedPosts.length) {
-    els.composerSelectedChips.innerHTML = `<span class="composer-thread-empty">Arraste cards do Quadro para esta box na ordem em que deseja ligar o fio — ou clique em <strong>Escolher na lista</strong>.</span>`;
+    els.composerSelectedChips.innerHTML = `<span class="composer-thread-empty">Arraste cards do Quadro para cá na ordem do fio — ou clique em <strong>Escolher na lista</strong>.</span>`;
     els.openComposerPickerLabel.textContent = 'Escolher na lista';
     els.composerLinksHint.textContent = 'Arraste cards do Quadro para cá (funciona mesmo com Ordem fixa)';
   } else {
     els.composerSelectedChips.innerHTML = selectedPosts
       .map(
         (p, idx) => `
-        ${idx > 0 ? '<span class="link-chip-arrow" aria-hidden="true">→</span>' : ''}
-        <span class="composer-thread-chip is-ordered-chip" style="--chip-color:${colorHex};" draggable="true" data-link-chip-id="${p.id}" title="Arraste para reordenar · ${escapeHtml(getPostSummary(p))}">
-          <span class="link-chip-order">${idx + 1}</span>
-          <span class="composer-thread-chip-text">${escapeHtml(getPostSummary(p))}</span>
-          <button type="button" class="composer-thread-chip-remove" data-remove-composer-link="${p.id}" title="Tirar da box" aria-label="Tirar da box">&times;</button>
-        </span>`
+        ${idx > 0 ? `<span class="link-mini-arrow" style="color:${colorHex};" aria-hidden="true">→</span>` : ''}
+        ${renderLinkMiniCardHtml(p, idx, colorHex)}`
       )
       .join('');
     els.openComposerPickerLabel.textContent = `Escolher na lista (${selectedPosts.length})`;
     els.composerLinksHint.textContent =
       selectedPosts.length === 1
-        ? 'Arraste mais 1 card para ligar o fio (ou clique em + Novo card aqui)'
-        : `Ordem do fio: 1 → ${selectedPosts.length} (arraste os itens dentro da box para reordenar)`;
+        ? 'Arraste mais 1 card para ligar o fio (ou publique um novo card ao lado)'
+        : `Ordem do fio: 1 → ${selectedPosts.length} (arraste as miniaturas para reordenar)`;
   }
 
   els.applyLinkNowBtn.disabled = selectedPosts.length < 2;
@@ -318,22 +370,96 @@ function setComposerType(type) {
 }
 
 async function addImageFiles(fileList) {
-  const files = Array.from(fileList).filter((f) => f.type.startsWith('image/'));
+  const files = Array.from(fileList || []).filter((f) => f.type.startsWith('image/') || /\.gif$/i.test(f.name || ''));
   if (!files.length) return;
   if (state.composerType !== 'imagem') setComposerType('imagem');
 
   for (const file of files) {
     if (state.pendingImages.length >= 4) {
-      showToast('Limite de 4 imagens por card atingido.');
+      showToast('Limite de 4 imagens/GIFs por card atingido.');
       break;
     }
     try {
       state.pendingImages.push(await compressImageFile(file));
-    } catch {
-      showToast('Erro ao processar imagem.');
+    } catch (err) {
+      showToast(err?.message || 'Erro ao processar imagem.');
     }
   }
   renderImagePreviews();
+}
+
+function renderComposerAudioList() {
+  if (!state.pendingAudios.length) {
+    els.composerAudioList.classList.add('hidden');
+    els.composerAudioList.innerHTML = '';
+    return;
+  }
+  els.composerAudioList.classList.remove('hidden');
+  els.composerAudioList.innerHTML = state.pendingAudios
+    .map(
+      (a, idx) => `
+      <div class="composer-audio-item">
+        <span class="composer-audio-num">${idx + 1}.</span>
+        <span class="composer-audio-name" title="${escapeHtml(a.name)}">${escapeHtml(a.name)}</span>
+        <button type="button" class="composer-audio-remove" data-remove-composer-audio="${escapeHtml(a.id)}" title="Remover faixa" aria-label="Remover faixa">&times;</button>
+      </div>`
+    )
+    .join('');
+}
+
+async function addComposerAudioFiles(fileList) {
+  const files = Array.from(fileList || []);
+  if (!files.length) return;
+  if (state.composerType !== 'letra') setComposerType('letra');
+
+  for (const file of files) {
+    if (state.pendingAudios.length >= 12) {
+      showToast('Limite de 12 músicas por playlist atingido.');
+      break;
+    }
+    try {
+      state.pendingAudios.push(await readAudioFile(file));
+    } catch (err) {
+      showToast(err?.message || 'Erro ao anexar áudio.');
+    }
+  }
+  renderComposerAudioList();
+}
+
+function renderEditAudioList() {
+  if (!state.editAudiosDraft.length) {
+    els.editAudioList.classList.add('hidden');
+    els.editAudioList.innerHTML = '';
+    return;
+  }
+  els.editAudioList.classList.remove('hidden');
+  els.editAudioList.innerHTML = state.editAudiosDraft
+    .map(
+      (a, idx) => `
+      <div class="composer-audio-item">
+        <span class="composer-audio-num">${idx + 1}.</span>
+        <span class="composer-audio-name" title="${escapeHtml(a.name)}">${escapeHtml(a.name)}</span>
+        <button type="button" class="composer-audio-remove" data-remove-edit-audio="${escapeHtml(a.id)}" title="Remover faixa" aria-label="Remover faixa">&times;</button>
+      </div>`
+    )
+    .join('');
+}
+
+async function addEditAudioFiles(fileList) {
+  const files = Array.from(fileList || []);
+  if (!files.length) return;
+  for (const file of files) {
+    if (state.editAudiosDraft.length >= 12) {
+      showToast('Limite de 12 músicas por playlist atingido.');
+      break;
+    }
+    try {
+      state.editAudiosDraft.push(await readAudioFile(file));
+    } catch (err) {
+      showToast(err?.message || 'Erro ao anexar áudio.');
+    }
+  }
+  renderEditAudioList();
 }
 
 function renderImagePreviews() {
@@ -364,6 +490,7 @@ async function publishPost() {
   const endereco = els.mapAddressInput.value.trim();
   const rawBody = els.postContentInput.value.trim();
   const imagens = [...state.pendingImages];
+  const audios = [...state.pendingAudios];
 
   if (tipo === 'mapa' && !endereco) {
     showToast('Digite um endereço ou local para publicar o mapa.');
@@ -377,12 +504,12 @@ async function publishPost() {
     showToast('Informe o conteúdo antes de publicar.');
     return els.postContentInput.focus();
   }
-  if (tipo === 'letra' && !rawBody && !titulo && !youtubeUrl) {
-    showToast('Informe a letra, o título ou um link do YouTube.');
+  if (tipo === 'letra' && !rawBody && !titulo && !youtubeUrl && !audios.length) {
+    showToast('Informe a letra, o título, um link do YouTube ou anexe músicas.');
     return els.postContentInput.focus();
   }
   if (tipo === 'imagem' && !imagens.length) {
-    return showToast('Cole uma imagem (Ctrl+V) ou clique em "Anexar" para adicionar.');
+    return showToast('Cole uma imagem/GIF (Ctrl+V) ou clique em "Anexar" para adicionar.');
   }
 
   const nowIso = new Date().toISOString();
@@ -397,6 +524,7 @@ async function publishPost() {
     conteudo: tipo === 'imagem' ? '' : rawBody,
     descricao: tipo === 'imagem' ? rawBody : '',
     imagens: tipo === 'imagem' ? imagens : [],
+    audios: tipo === 'letra' ? audios : [],
     criadoEm: nowIso,
     atualizadoEm: nowIso,
   };
@@ -416,12 +544,14 @@ async function publishPost() {
   els.postContentInput.value = '';
   state.composerMapCoords = null;
   state.pendingImages = [];
+  state.pendingAudios = [];
   state.composerSelectedCardIds = [];
   state.composerThreadColorIndex = null;
 
   clearYouTubePreview('composer');
   clearMapPreview('composer');
   renderImagePreviews();
+  renderComposerAudioList();
   renderComposerThreadChips();
   await persistState();
 
@@ -689,23 +819,23 @@ function renderEditImagesGrid() {
 }
 
 async function addFilesToEditDraft(fileList) {
-  const files = Array.from(fileList).filter((f) => f.type.startsWith('image/'));
+  const files = Array.from(fileList).filter((f) => f.type.startsWith('image/') || /\.gif$/i.test(f.name || ''));
   for (const file of files) {
     if (state.editImagesDraft.length >= 4) {
-      showToast('Limite de 4 imagens por card atingido.');
+      showToast('Limite de 4 imagens/GIFs por card atingido.');
       break;
     }
     try {
       state.editImagesDraft.push(await compressImageFile(file));
-    } catch {
-      showToast('Erro ao processar imagem.');
+    } catch (err) {
+      showToast(err?.message || 'Erro ao processar imagem.');
     }
   }
   renderEditImagesGrid();
 }
 
 async function replaceImageInEditDraft(targetId, file) {
-  if (!file || !file.type.startsWith('image/')) return;
+  if (!file || (!file.type.startsWith('image/') && !/\.gif$/i.test(file.name || ''))) return;
   try {
     const compressed = await compressImageFile(file);
     const idx = state.editImagesDraft.findIndex((img) => img.id === targetId);
@@ -714,8 +844,8 @@ async function replaceImageInEditDraft(targetId, file) {
       renderEditImagesGrid();
       showToast('Imagem trocada!');
     }
-  } catch {
-    showToast('Erro ao trocar imagem.');
+  } catch (err) {
+    showToast(err?.message || 'Erro ao trocar imagem.');
   }
 }
 
@@ -726,13 +856,16 @@ function openEditModal(post) {
   const isImagem = post.tipo === 'imagem';
 
   els.editBandGroup.classList.toggle('hidden', !isMusica);
+  els.editAudioGroup.classList.toggle('hidden', !isMusica);
   els.editYoutubeGroup.classList.toggle('hidden', !isMusica);
   els.editAddressGroup.classList.toggle('hidden', post.tipo !== 'mapa');
   els.editImageGroup.classList.toggle('hidden', !isImagem);
   els.editMdToolbar.classList.remove('hidden');
 
   state.editImagesDraft = isImagem ? (post.imagens || []).map((img) => ({ ...img })) : [];
+  state.editAudiosDraft = isMusica ? (post.audios || []).map((a) => ({ ...a })) : [];
   if (isImagem) renderEditImagesGrid();
+  if (isMusica) renderEditAudioList();
 
   els.editBandInput.value = post.artista || '';
   els.editYoutubeInput.value = post.youtubeUrl || '';
@@ -756,8 +889,10 @@ function openEditModal(post) {
 function closeEditModal(fromPopstate = false) {
   state.editingPostId = null;
   state.editImagesDraft = [];
+  state.editAudiosDraft = [];
   state.editReplaceImageId = null;
   state.editMapCoords = null;
+  renderEditAudioList();
   clearYouTubePreview('edit');
   clearMapPreview('edit');
   els.editModalBackdrop.classList.add('hidden');
@@ -785,12 +920,13 @@ async function saveEdit() {
       showToast('Link do YouTube inválido.');
       return els.editYoutubeInput.focus();
     }
-    if (!body && !titulo && !yt) {
-      showToast('Informe a letra, o título ou um link do YouTube.');
+    if (!body && !titulo && !yt && !state.editAudiosDraft.length) {
+      showToast('Informe a letra, o título, um link do YouTube ou anexe músicas.');
       return els.editContent.focus();
     }
     post.artista = els.editBandInput.value.trim();
     post.youtubeUrl = yt;
+    post.audios = state.editAudiosDraft.map((a) => ({ ...a }));
     post.conteudo = body;
   } else if (post.tipo === 'imagem') {
     if (!state.editImagesDraft.length) return showToast('Adicione pelo menos uma imagem antes de salvar.');
@@ -840,20 +976,15 @@ function requestDeletePost(postId) {
   const savedRefs = getSavedItemsContainingPost(postId);
   const safeNote = savedRefs.length
     ? `Este card já está em Guardados (${savedRefs.map((s) => `"${s.titulo}"`).join(', ')}) e permanecerá protegido lá normalmente.`
-    : '';
+    : 'Ele será movido para a Lixeira (⋮ → Lixeira) e poderá ser restaurado depois.';
 
   openConfirmDialog({
-    title: 'Apagar card do Quadro?',
-    message: `Deseja apagar "${getPostSummary(post)}" do Quadro?`,
+    title: 'Mover card para a Lixeira?',
+    message: `Deseja mover "${getPostSummary(post)}" para a Lixeira?`,
     safeNote,
-    confirmLabel: 'Sim, apagar',
+    confirmLabel: 'Mover para Lixeira',
     onConfirm: async () => {
-      state.posts = state.posts.filter((p) => p.id !== postId);
-      cleanStaleThreads();
-      state.composerSelectedCardIds = state.composerSelectedCardIds.filter((id) => id !== postId);
-      await persistState();
-      renderAll();
-      showToast(savedRefs.length ? 'Card apagado do Quadro (mantido em Guardados).' : 'Card apagado do Quadro.');
+      await movePostToTrash(postId);
     },
   });
 }
@@ -873,6 +1004,10 @@ export {
   setComposerType,
   addImageFiles,
   renderImagePreviews,
+  renderComposerAudioList,
+  addComposerAudioFiles,
+  renderEditAudioList,
+  addEditAudioFiles,
   publishPost,
   renderPickerColorSwatches,
   openPostPicker,

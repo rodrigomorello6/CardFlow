@@ -163,21 +163,16 @@ html.is-mobile-layout .toast {
     margin-bottom: 10px;
   }
 
-  .board-type-filters {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-    padding-bottom: 2px;
+  .board-filter-bar:has(.drag-mode-banner.hidden) {
+    margin-bottom: 0;
   }
 
-  .board-type-filters::-webkit-scrollbar {
-    display: none;
+  .link-mini-card {
+    flex: 0 0 126px;
   }
 
-  .board-filter-pill,
-  .filter-divider {
-    flex-shrink: 0;
+  .audio-vol-range {
+    width: 52px;
   }
 
   .cards-board-grid:not(.has-zoom-cols) {

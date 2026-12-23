@@ -1,21 +1,20 @@
-// exportacao e importacao de backup completo (.zip com imagens e .md dos Guardados, ou .json)
+// exportacao e importacao de backup completo (.zip com imagens, audios e .md dos Guardados, ou .json)
+import { LAST_BACKUP_KEY } from '../state/constants.js';
 import { state, els } from '../state/store.js';
-import { escapeHtml, generateId, sanitizeImageDataUrl } from '../utils/sanitize.js';
+import { escapeHtml, generateId, sanitizeImageDataUrl, sanitizeAudioDataUrl } from '../utils/sanitize.js';
 import { pushMobileLayer, popMobileLayer, showToast } from '../utils/viewport.js';
 import * as zipApi from '../services/zip.js';
-import { persistState, migrateLoadedState, normalizeThread } from '../services/db.js';
+import { persistState, migrateLoadedState, normalizeThread, updateStorageEstimate } from '../services/db.js';
 import { clearYouTubePreview, clearMapPreview } from '../services/media.js';
 import { getNextThreadColorIndex } from './threads.js';
 import { buildSavedItemMarkdown, setTimelineCalendarOpen, renderTimelineCalendar } from './saved.js';
 import { renderAll } from '../ui/shell.js';
 
-// exporta tudo em .zip separando imagens reais na pasta imagens/ e criando arquivos .md dos guardados
+// exporta tudo em .zip separando imagens reais (imagens/), audios reais (audios/) e arquivos .md dos guardados
 function exportBackupZip() {
-  const zipApi = zipApi;
-  if (!zipApi) return showToast('Motor ZIP indisponível.');
-
   const zipFiles = [];
   const exportedImages = new Map();
+  const exportedAudios = new Map();
 
   // tira o base64 do json e coloca a imagem real dentro da pasta imagens/
   const extractImages = (images) =>
@@ -38,17 +37,53 @@ function exportBackupZip() {
       return { id: img.id || generateId('img'), zipPath, mime: parsed.mime, sizeBytes: parsed.bytes.length };
     });
 
+  // tira o base64 do json e coloca cada audio real dentro da pasta audios/
+  const extractAudios = (audios) =>
+    (audios || []).map((aud) => {
+      if (!aud?.dataUrl) return aud;
+      const parsed = zipApi.dataUrlToBytes(aud.dataUrl);
+      if (!parsed) return aud;
+      const key = `${aud.id || generateId('aud')}_${parsed.bytes.length}`;
+      let zipPath = exportedAudios.get(key);
+      if (!zipPath) {
+        const baseName = String(aud.name || aud.id || 'faixa').replace(/\.[^.]+$/, '');
+        const safeName = zipApi.slugifyFileName(baseName, 'faixa');
+        zipPath = `audios/${safeName}.${parsed.ext}`;
+        let n = 2;
+        while (zipFiles.some((f) => f.name === zipPath)) {
+          zipPath = `audios/${safeName}-${n++}.${parsed.ext}`;
+        }
+        exportedAudios.set(key, zipPath);
+        zipFiles.push({ name: zipPath, data: parsed.bytes });
+      }
+      return {
+        id: aud.id || generateId('aud'),
+        name: aud.name || 'faixa.mp3',
+        zipPath,
+        mime: parsed.mime,
+        sizeBytes: parsed.bytes.length,
+      };
+    });
+
   const manifestData = {
     app: 'CardFlow',
     schemaVersion: 4,
     exportedAt: new Date().toISOString(),
     sortOrder: state.sortOrder,
     boardOrder: state.boardOrder,
-    posts: state.posts.map((p) => ({ ...p, imagens: extractImages(p.imagens) })),
+    posts: state.posts.map((p) => ({
+      ...p,
+      imagens: extractImages(p.imagens),
+      audios: extractAudios(p.audios),
+    })),
     threads: state.threads,
     savedItems: state.savedItems.map((item) => ({
       ...item,
-      cards: (item.cards || []).map((c) => ({ ...c, imagens: extractImages(c.imagens) })),
+      cards: (item.cards || []).map((c) => ({
+        ...c,
+        imagens: extractImages(c.imagens),
+        audios: extractAudios(c.audios),
+      })),
     })),
   };
 
@@ -69,20 +104,25 @@ function exportBackupZip() {
   link.click();
   link.remove();
   URL.revokeObjectURL(url);
+
+  try {
+    localStorage.setItem(LAST_BACKUP_KEY, new Date().toISOString());
+  } catch {
+    // ignora erro de localStorage
+  }
+  updateStorageEstimate();
   showToast('Backup completo exportado em .zip!');
 }
 
 // le um backup .zip ou .json antigo e abre o modal perguntando se quer mesclar ou substituir
 async function handleImportBackupFile(file) {
   try {
-    const zipApi = zipApi;
     const buf = await file.arrayBuffer();
     const head = new Uint8Array(buf.slice(0, 4));
     const isZip = (head[0] === 0x50 && head[1] === 0x4b) || file.name.toLowerCase().endsWith('.zip');
 
     let parsed = null;
     if (isZip) {
-      if (!zipApi) return showToast('Motor ZIP indisponível.');
       const entries = await zipApi.readZipEntries(buf);
       const dataBytes = entries.get('data.json');
       if (!dataBytes) return showToast('Arquivo .zip não contém data.json válido.');
@@ -95,19 +135,49 @@ async function handleImportBackupFile(file) {
             if (img?.zipPath && entries.has(img.zipPath)) {
               const rawBytes = entries.get(img.zipPath);
               const mime = img.mime || zipApi.mimeFromFilename(img.zipPath);
-              return { id: img.id || generateId('img'), dataUrl: zipApi.bytesToDataUrl(rawBytes, mime), sizeBytes: rawBytes.length };
+              const dataUrl = sanitizeImageDataUrl(zipApi.bytesToDataUrl(rawBytes, mime));
+              if (!dataUrl) return null;
+              return { id: img.id || generateId('img'), dataUrl, sizeBytes: rawBytes.length };
+            }
+            return null;
+          })
+          .filter(Boolean);
+
+      const hydrateAudios = (audios) =>
+        (audios || [])
+          .map((aud) => {
+            if (aud?.dataUrl) return aud;
+            if (aud?.zipPath && entries.has(aud.zipPath)) {
+              const rawBytes = entries.get(aud.zipPath);
+              const mime = aud.mime || zipApi.mimeFromFilename(aud.zipPath);
+              const dataUrl = sanitizeAudioDataUrl(zipApi.bytesToDataUrl(rawBytes, mime));
+              if (!dataUrl) return null;
+              return {
+                id: aud.id || generateId('aud'),
+                name: aud.name || 'faixa.mp3',
+                dataUrl,
+                sizeBytes: rawBytes.length,
+              };
             }
             return null;
           })
           .filter(Boolean);
 
       if (Array.isArray(parsed.posts)) {
-        parsed.posts = parsed.posts.map((p) => ({ ...p, imagens: hydrateImages(p.imagens) }));
+        parsed.posts = parsed.posts.map((p) => ({
+          ...p,
+          imagens: hydrateImages(p.imagens),
+          audios: hydrateAudios(p.audios),
+        }));
       }
       if (Array.isArray(parsed.savedItems)) {
         parsed.savedItems = parsed.savedItems.map((item) => ({
           ...item,
-          cards: (item.cards || []).map((c) => ({ ...c, imagens: hydrateImages(c.imagens) })),
+          cards: (item.cards || []).map((c) => ({
+            ...c,
+            imagens: hydrateImages(c.imagens),
+            audios: hydrateAudios(c.audios),
+          })),
         }));
       }
     } else {
@@ -167,6 +237,7 @@ function resetUiFilters() {
   state.activeStepPostId = null;
   state.openCardMenuPostId = null;
   state.boardTypeFilter = 'todos';
+  state.boardConnectedOnly = false;
   state.expandedPosts.clear();
   state.playingYouTube.clear();
   state.loadedMaps.clear();

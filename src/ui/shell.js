@@ -4,7 +4,7 @@ import { state, els } from '../state/store.js';
 import { isMobileViewport, pushMobileLayer, popMobileLayer } from '../utils/viewport.js';
 import { updateStorageStats, updateStorageEstimate } from '../services/db.js';
 import { syncMapPickerTheme } from '../services/media.js';
-import { renderBoard, drawFlowLines, renderRightSidebar } from '../features/board.js';
+import { renderBoard, drawFlowLines, renderRightSidebar, setSearchDropdownOpen } from '../features/board.js';
 import { renderSavedListView, renderSavedDetailModal, setTimelineCalendarOpen } from '../features/saved.js';
 import {
   setDockMode,
@@ -102,6 +102,10 @@ function toggleMoreMenu(forceOpen = null) {
 function setActiveView(view) {
   state.activeView = view;
   const isBoard = view === 'board';
+
+  if (state.searchDropdownOpen) {
+    setSearchDropdownOpen(false);
+  }
 
   if (isBoard && state.timelineCalendarOpen) {
     setTimelineCalendarOpen(false);

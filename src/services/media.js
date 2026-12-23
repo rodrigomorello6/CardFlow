@@ -1,16 +1,8 @@
 // YouTube (nocookie), previas ao vivo e seletor interativo de mapas (OpenFreeMap + MapLibre + Photon)
 import { state, els } from '../state/store.js';
 import { escapeHtml, sanitizeCoords } from '../utils/sanitize.js';
+import { extractYouTubeId } from '../utils/format.js';
 import { pushMobileLayer, popMobileLayer, showToast } from '../utils/viewport.js';
-
-// extrai o id de 11 caracteres de qualquer link comum do youtube
-function extractYouTubeId(url) {
-  if (!url) return null;
-  const match = String(url)
-    .trim()
-    .match(/(?:youtube\.com\/watch\?.*v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/shorts\/|music\.youtube\.com\/watch\?.*v=)([a-zA-Z0-9_-]{11})/);
-  return match ? match[1] : null;
-}
 
 // monta o bloco de mapa (so carrega o iframe do google maps quando o usuario clicar)
 function renderMapBlockHtml(endereco, mapKey = '', compact = false, coordenadas = null) {

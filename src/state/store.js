@@ -5,6 +5,7 @@ const state = {
   posts: [],           // cards exibidos no quadro
   threads: [],         // sequencias que ligam cards no quadro
   savedItems: [],      // copias guardadas na aba Guardados (ficam salvas mesmo se apagar do quadro)
+  trash: [],           // itens na lixeira (podem ser restaurados ou destruidos permanentemente)
   sortOrder: 'desc',   // 'desc', 'asc' ou 'manual'
   boardOrder: [],      // ordem personalizada quando o usuario arrasta cards
   orderLocked: true,   // cadeado do topo: true trava a ordem, false libera para arrastar
@@ -15,6 +16,9 @@ const state = {
   sidebarExpandedSaved: new Set(),
 
   boardTypeFilter: 'todos',
+  boardConnectedOnly: false,
+  searchDropdownOpen: false,
+  searchDropdownIndex: 0,
   boardZoomCols: null, // numero de colunas escolhido por pinca (null = automatico)
   lightboxZoom: { scale: 1, tx: 0, ty: 0 },
   searchQuery: '',
@@ -26,6 +30,7 @@ const state = {
   composerSelectedCardIds: [],
   composerThreadColorIndex: null,
   pendingImages: [],
+  pendingAudios: [],
   composerMapCoords: null,
   editMapCoords: null,
   ytMetaCache: new Map(),
@@ -71,6 +76,7 @@ const state = {
 
   editingPostId: null,
   editImagesDraft: [],
+  editAudiosDraft: [],
   editReplaceImageId: null,
 
   confirmAction: null,
@@ -90,7 +96,11 @@ const els = {
   viewTabs: document.querySelectorAll('.view-tab'),
   savedViewTab: $('savedViewTab'),
   savedNavCount: $('savedNavCount'),
+  searchBox: $('searchBox'),
+  searchFilterChips: $('searchFilterChips'),
   searchInput: $('searchInput'),
+  searchFilterToggleBtn: $('searchFilterToggleBtn'),
+  searchFilterDropdown: $('searchFilterDropdown'),
   orderLockBtn: $('orderLockBtn'),
   orderLockLabel: $('orderLockLabel'),
   sortOrderBtn: $('sortOrderBtn'),
@@ -104,6 +114,8 @@ const els = {
   importBackupInput: $('importBackupInput'),
   openTourBtn: $('openTourBtn'),
   openPrivacyModalBtn: $('openPrivacyModalBtn'),
+  openTrashModalBtn: $('openTrashModalBtn'),
+  trashMenuCount: $('trashMenuCount'),
   resetDemoBtn: $('resetDemoBtn'),
   clearAllDataBtn: $('clearAllDataBtn'),
   moreMenuStorageInfo: $('moreMenuStorageInfo'),
@@ -121,13 +133,6 @@ const els = {
 
   boardWorkspace: $('boardWorkspace'),
   kanbanViewport: $('kanbanViewport'),
-  boardTypeFilters: $('boardTypeFilters'),
-  boardCountTodos: $('boardCountTodos'),
-  boardCountTexto: $('boardCountTexto'),
-  boardCountMusica: $('boardCountMusica'),
-  boardCountImagem: $('boardCountImagem'),
-  boardCountMapa: $('boardCountMapa'),
-  boardCountFios: $('boardCountFios'),
   dragModeBanner: $('dragModeBanner'),
   inlineLockBtn: $('inlineLockBtn'),
   kanbanTrack: $('kanbanTrack'),
@@ -196,6 +201,9 @@ const els = {
   composerArtistField: $('composerArtistField'),
   composerTitleLabel: $('composerTitleLabel'),
   composerYoutubeBlock: $('composerYoutubeBlock'),
+  composerAudioBlock: $('composerAudioBlock'),
+  composerAudioInput: $('composerAudioInput'),
+  composerAudioList: $('composerAudioList'),
   composerYoutubeStatus: $('composerYoutubeStatus'),
   clearComposerYoutubeBtn: $('clearComposerYoutubeBtn'),
   composerYoutubePreview: $('composerYoutubePreview'),
@@ -275,6 +283,9 @@ const els = {
   editMapPreview: $('editMapPreview'),
   editTitleInput: $('editTitleInput'),
   editYoutubeGroup: $('editYoutubeGroup'),
+  editAudioGroup: $('editAudioGroup'),
+  editAudioInput: $('editAudioInput'),
+  editAudioList: $('editAudioList'),
   editYoutubeInput: $('editYoutubeInput'),
   editYoutubeStatus: $('editYoutubeStatus'),
   clearEditYoutubeBtn: $('clearEditYoutubeBtn'),
@@ -326,6 +337,13 @@ const els = {
   okPrivacyModalBtn: $('okPrivacyModalBtn'),
   privacyExportBtn: $('privacyExportBtn'),
   privacyClearBtn: $('privacyClearBtn'),
+
+  trashModalBackdrop: $('trashModalBackdrop'),
+  closeTrashModalBtn: $('closeTrashModalBtn'),
+  trashSummaryText: $('trashSummaryText'),
+  trashList: $('trashList'),
+  emptyTrashBtn: $('emptyTrashBtn'),
+  okTrashModalBtn: $('okTrashModalBtn'),
 
   mobileReaderOverlay: $('mobileReaderOverlay'),
   mobileReaderColorDot: $('mobileReaderColorDot'),

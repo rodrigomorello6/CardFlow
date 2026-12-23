@@ -3,8 +3,12 @@ import './styles/index.css';
 
 import { SIDEBAR_KEY, TOUR_KEY, BOARD_ZOOM_KEY } from './state/constants.js';
 import { $, state, els } from './state/store.js';
-import { applyMarkdownToolbarAction } from './utils/format.js';
+import { applyMarkdownToolbarAction, matchSearchFilterSuggestions } from './utils/format.js';
 import { isMobileViewport, canDragCardsToLinkBox, showToast, bindSafeBackdropClose } from './utils/viewport.js';
+import {
+  handleAudioControlClick,
+  handleAudioControlInput,
+} from './services/audioPlayer.js';
 import {
   buildDemoState,
   openDatabase,
@@ -38,6 +42,11 @@ import {
   renderRightSidebar,
   activateThreadAtCard,
   navigateActiveThread,
+  renderSearchFilterChips,
+  renderSearchFilterDropdown,
+  setSearchDropdownOpen,
+  applySearchFilterKey,
+  clearAllBoardSearchFilters,
 } from './features/board.js';
 import {
   openSaveToListModal,
@@ -70,6 +79,10 @@ import {
   setComposerType,
   addImageFiles,
   renderImagePreviews,
+  renderComposerAudioList,
+  addComposerAudioFiles,
+  renderEditAudioList,
+  addEditAudioFiles,
   publishPost,
   renderPickerColorSwatches,
   openPostPicker,
@@ -108,6 +121,13 @@ import {
 } from './features/backup.js';
 import { openImageModal, closeLightbox, bindLightboxEvents } from './features/lightbox.js';
 import { bindBoardDragAndZoomEvents, consumeSuppressedBoardClick } from './features/drag.js';
+import {
+  openTrashModal,
+  closeTrashModal,
+  restoreTrashEntry,
+  requestPermanentDeleteTrashEntry,
+  requestEmptyTrash,
+} from './features/trash.js';
 import { TOUR_STEPS, startTour, endTour, renderTourStep } from './features/tour.js';
 import {
   openConfirmDialog,
@@ -127,10 +147,143 @@ function bindEvents() {
   els.themeToggle.addEventListener('click', toggleTheme);
   els.viewTabs.forEach((tab) => tab.addEventListener('click', () => setActiveView(tab.dataset.view)));
 
-  els.searchInput.addEventListener('input', (e) => {
-    state.searchQuery = e.target.value;
+  // resolve as faixas de audio a partir do ownerKey ("board:id", "detail:id", "reader:id")
+  const resolveAudioTracksByOwner = (ownerKey) => {
+    const postId = String(ownerKey || '').split(':').slice(1).join(':');
+    if (!postId) return [];
+    const boardPost = state.posts.find((p) => p.id === postId);
+    if (boardPost?.audios?.length) return boardPost.audios;
+    for (const saved of state.savedItems) {
+      const card = (saved.cards || []).find((c) => c.id === postId);
+      if (card?.audios?.length) return card.audios;
+    }
+    return [];
+  };
+
+  const refreshActiveViewSearch = () => {
     if (state.activeView === 'board') renderBoard();
     else renderSavedListView();
+  };
+
+  // busca inteligente com filtros no dropdown (clique, "/" ou prefixos como "fot", "mus", "fotos:")
+  els.searchInput.addEventListener('focus', () => {
+    setSearchDropdownOpen(true);
+  });
+
+  els.searchFilterToggleBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const next = !state.searchDropdownOpen;
+    setSearchDropdownOpen(next);
+    if (next) els.searchInput.focus();
+  });
+
+  els.searchFilterChips.addEventListener('click', (e) => {
+    const rmBtn = e.target.closest('[data-remove-search-filter]');
+    if (!rmBtn) return;
+    e.stopPropagation();
+    if (rmBtn.dataset.removeSearchFilter === 'connected') state.boardConnectedOnly = false;
+    else state.boardTypeFilter = 'todos';
+    renderSearchFilterChips();
+    renderSearchFilterDropdown();
+    refreshActiveViewSearch();
+    els.searchInput.focus();
+  });
+
+  els.searchFilterDropdown.addEventListener('click', (e) => {
+    const opt = e.target.closest('[data-pick-search-filter]');
+    if (!opt) return;
+    e.stopPropagation();
+    applySearchFilterKey(opt.dataset.pickSearchFilter, true);
+    refreshActiveViewSearch();
+    els.searchInput.focus();
+  });
+
+  els.searchInput.addEventListener('input', (e) => {
+    const raw = e.target.value;
+    const parsed = matchSearchFilterSuggestions(raw, state.activeView);
+
+    // se o usuario digitou diretamente "fotos: praia" ou "musica:", aplica o chip automaticamente
+    if (parsed.mode === 'direct' && parsed.directFilter) {
+      if (parsed.directFilter.kind === 'connected') state.boardConnectedOnly = true;
+      else state.boardTypeFilter = parsed.directFilter.key;
+      state.searchQuery = parsed.restQuery;
+      els.searchInput.value = parsed.restQuery;
+      renderSearchFilterChips();
+      setSearchDropdownOpen(false);
+      refreshActiveViewSearch();
+      return;
+    }
+
+    state.searchQuery = parsed.mode === 'slash' ? '' : raw;
+    if (parsed.mode === 'slash' || parsed.mode === 'prefix' || !raw.trim()) {
+      state.searchDropdownOpen = true;
+      state.searchDropdownIndex = 0;
+    } else {
+      state.searchDropdownOpen = false;
+    }
+    renderSearchFilterDropdown();
+    refreshActiveViewSearch();
+  });
+
+  els.searchInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Backspace' && !els.searchInput.value) {
+      if (state.boardConnectedOnly && state.activeView === 'board') {
+        state.boardConnectedOnly = false;
+        renderSearchFilterChips();
+        renderSearchFilterDropdown();
+        refreshActiveViewSearch();
+        return;
+      }
+      if (state.boardTypeFilter !== 'todos') {
+        state.boardTypeFilter = 'todos';
+        renderSearchFilterChips();
+        renderSearchFilterDropdown();
+        refreshActiveViewSearch();
+        return;
+      }
+    }
+
+    if (state.searchDropdownOpen && !els.searchFilterDropdown.classList.contains('hidden')) {
+      const parsed = matchSearchFilterSuggestions(els.searchInput.value, state.activeView);
+      const items = parsed.matches || [];
+      if (items.length) {
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          state.searchDropdownIndex = (state.searchDropdownIndex + 1) % items.length;
+          renderSearchFilterDropdown();
+          return;
+        }
+        if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          state.searchDropdownIndex = (state.searchDropdownIndex - 1 + items.length) % items.length;
+          renderSearchFilterDropdown();
+          return;
+        }
+        if ((e.key === 'Enter' || e.key === 'Tab') && (parsed.mode === 'slash' || parsed.mode === 'prefix')) {
+          e.preventDefault();
+          const chosen = items[state.searchDropdownIndex] || items[0];
+          if (chosen) {
+            applySearchFilterKey(chosen.key, true);
+            refreshActiveViewSearch();
+          }
+          return;
+        }
+      }
+    }
+
+    if (e.key === 'Escape') {
+      e.stopPropagation();
+      if (state.searchDropdownOpen) {
+        setSearchDropdownOpen(false);
+        return;
+      }
+      if (els.searchInput.value || state.boardTypeFilter !== 'todos' || state.boardConnectedOnly) {
+        clearAllBoardSearchFilters();
+        refreshActiveViewSearch();
+        return;
+      }
+      els.searchInput.blur();
+    }
   });
 
   els.orderLockBtn.addEventListener('click', () => setOrderLocked(!state.orderLocked));
@@ -193,6 +346,7 @@ function bindEvents() {
       return;
     }
     if (!state.tourActive && !e.target.closest('.more-menu-wrap')) toggleMoreMenu(false);
+    if (state.searchDropdownOpen && !e.target.closest('#searchBox')) setSearchDropdownOpen(false);
     if (state.timelineCalendarOpen && !e.target.closest('#timelineDateFilters')) setTimelineCalendarOpen(false);
     if (state.dockHubOpen && !e.target.closest('#dockHub')) setDockHubOpen(false);
     if (!e.target.closest('#mobileReaderMoreWrap')) {
@@ -205,14 +359,7 @@ function bindEvents() {
     }
   });
 
-  // filtros e faixa de sequencia ativa
-  els.boardTypeFilters.addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-board-filter]');
-    if (!btn) return;
-    state.boardTypeFilter = btn.dataset.boardFilter;
-    renderBoard();
-  });
-
+  // faixa de sequencia ativa
   els.flowPrevBtn.addEventListener('click', () => navigateActiveThread(-1));
   els.flowNextBtn.addEventListener('click', () => navigateActiveThread(1));
   els.saveThreadToListBtn.addEventListener('click', () => {
@@ -287,6 +434,13 @@ function bindEvents() {
     handleCalendarDayClick(btn.dataset.calDay);
   });
   els.timelineList.addEventListener('click', async (e) => {
+    if (e.target.closest('[data-clear-saved-filters]')) {
+      clearAllBoardSearchFilters();
+      state.timelineDateFrom = '';
+      state.timelineDateTo = '';
+      renderSavedListView();
+      return;
+    }
     const actionBtn = e.target.closest('[data-saved-action]');
     if (actionBtn) {
       e.stopPropagation();
@@ -317,6 +471,7 @@ function bindEvents() {
     if (state.activeSavedItemId) requestDeleteSavedItem(state.activeSavedItemId);
   });
   els.timelineDetailCards.addEventListener('click', (e) => {
+    if (handleAudioControlClick(e, resolveAudioTracksByOwner)) return;
     if (handleMediaButtonClick(e, renderSavedDetailModal)) return;
     if (e.target.closest('[data-stop-card]')) return;
     const cardEl = e.target.closest('[data-detail-img-idx]');
@@ -324,6 +479,9 @@ function bindEvents() {
     const item = state.savedItems.find((i) => i.id === state.activeSavedItemId);
     const card = item?.cards?.[Number(cardEl.dataset.detailImgIdx)];
     if (card) openImageModal(card);
+  });
+  els.timelineDetailCards.addEventListener('input', (e) => {
+    handleAudioControlInput(e, resolveAudioTracksByOwner);
   });
   els.reflectionHistory.addEventListener('click', async (e) => {
     const delBtn = e.target.closest('[data-delete-note]');
@@ -432,6 +590,30 @@ function bindEvents() {
     if (!btn) return;
     state.pendingImages = state.pendingImages.filter((img) => img.id !== btn.dataset.removeImg);
     renderImagePreviews();
+  });
+  els.composerAudioInput.addEventListener('change', async (e) => {
+    if (e.target.files?.length) {
+      await addComposerAudioFiles(e.target.files);
+      e.target.value = '';
+    }
+  });
+  els.composerAudioList.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-remove-composer-audio]');
+    if (!btn) return;
+    state.pendingAudios = state.pendingAudios.filter((a) => a.id !== btn.dataset.removeComposerAudio);
+    renderComposerAudioList();
+  });
+  els.editAudioInput.addEventListener('change', async (e) => {
+    if (e.target.files?.length) {
+      await addEditAudioFiles(e.target.files);
+      e.target.value = '';
+    }
+  });
+  els.editAudioList.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-remove-edit-audio]');
+    if (!btn) return;
+    state.editAudiosDraft = state.editAudiosDraft.filter((a) => a.id !== btn.dataset.removeEditAudio);
+    renderEditAudioList();
   });
   els.openComposerPickerBtn.addEventListener('click', () => openPostPicker('composer'));
   els.composerSelectedChips.addEventListener('click', (e) => {
@@ -552,6 +734,11 @@ function bindEvents() {
     await toggleMarkdownCheckboxInPost(box.dataset.mdCheckPost, Number(box.dataset.mdLine));
   });
 
+  // controles de barra de progresso e volume dos players de musica nos cards
+  els.kanbanColumns.addEventListener('input', (e) => {
+    handleAudioControlInput(e, resolveAudioTracksByOwner);
+  });
+
   // cliques gerais nos cards do quadro
   els.kanbanColumns.addEventListener('click', async (e) => {
     if (consumeSuppressedBoardClick()) {
@@ -559,6 +746,12 @@ function bindEvents() {
         e.stopPropagation();
         return;
       }
+    if (e.target.closest('[data-clear-board-filters]')) {
+      clearAllBoardSearchFilters();
+      renderBoard();
+      return;
+    }
+    if (handleAudioControlClick(e, resolveAudioTracksByOwner)) return;
     const touchMove = e.target.closest('[data-touch-move]');
     if (touchMove) {
       e.stopPropagation();
@@ -849,6 +1042,20 @@ function bindEvents() {
     toggleMoreMenu(false);
     openPrivacyModal();
   });
+  els.openTrashModalBtn.addEventListener('click', () => {
+    toggleMoreMenu(false);
+    openTrashModal();
+  });
+  els.closeTrashModalBtn.addEventListener('click', closeTrashModal);
+  els.okTrashModalBtn.addEventListener('click', closeTrashModal);
+  els.emptyTrashBtn.addEventListener('click', requestEmptyTrash);
+  bindSafeBackdropClose(els.trashModalBackdrop, closeTrashModal);
+  els.trashList.addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-trash-action]');
+    if (!btn) return;
+    if (btn.dataset.trashAction === 'restore') await restoreTrashEntry(btn.dataset.trashId);
+    else if (btn.dataset.trashAction === 'destroy') requestPermanentDeleteTrashEntry(btn.dataset.trashId);
+  });
   els.closePrivacyModalBtn.addEventListener('click', closePrivacyModal);
   els.okPrivacyModalBtn.addEventListener('click', closePrivacyModal);
   bindSafeBackdropClose(els.privacyModalBackdrop, closePrivacyModal);
@@ -890,6 +1097,7 @@ function bindEvents() {
         state.posts = [];
         state.threads = [];
         state.savedItems = [];
+        state.trash = [];
         state.boardOrder = [];
         state.sortOrder = 'desc';
         resetUiFilters();
@@ -1039,8 +1247,12 @@ function bindEvents() {
     if (state.mobileReader.savedItemId) requestDeleteSavedItem(state.mobileReader.savedItemId);
   });
 
-  // interacoes dentro do card exibido no leitor mobile (youtube, mapa, imagem ampliada, checklist)
+  // interacoes dentro do card exibido no leitor mobile (audio, youtube, mapa, imagem ampliada, checklist)
+  els.mobileReaderCardHost.addEventListener('input', (e) => {
+    handleAudioControlInput(e, resolveAudioTracksByOwner);
+  });
   els.mobileReaderCardHost.addEventListener('click', (e) => {
+    if (handleAudioControlClick(e, resolveAudioTracksByOwner)) return;
     if (handleMediaButtonClick(e, renderMobileReader)) return;
     if (e.target.closest('[data-stop-card]')) return;
     if (e.target.closest('[data-reader-open-img]')) {
@@ -1189,6 +1401,7 @@ function bindEvents() {
     else if (topLayer === 'modal:mapPicker') closeMapPickerModal(true);
     else if (topLayer === 'modal:confirm') closeConfirmDialog(true);
     else if (topLayer === 'modal:privacy') closePrivacyModal(true);
+    else if (topLayer === 'modal:trash') closeTrashModal(true);
     else if (topLayer === 'modal:importMode') closeImportModeModal(true);
     else if (topLayer === 'modal:saveList') closeSaveToListModal(true);
     else if (topLayer === 'modal:picker') closePostPicker(true);
@@ -1219,6 +1432,7 @@ function bindEvents() {
       els.mobileReaderOverlay,
       els.mapPickerBackdrop,
       els.privacyModalBackdrop,
+      els.trashModalBackdrop,
       els.confirmDialogBackdrop,
       els.importModeBackdrop,
       els.saveListModalBackdrop,
@@ -1226,6 +1440,21 @@ function bindEvents() {
       els.timelineDetailBackdrop,
       els.editModalBackdrop,
     ].some((m) => !m.classList.contains('hidden'));
+
+    if (!anyModalOpen && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      els.searchInput.focus();
+      els.searchInput.select();
+      setSearchDropdownOpen(true);
+      return;
+    }
+
+    if (!inField && !anyModalOpen && e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault();
+      els.searchInput.focus();
+      setSearchDropdownOpen(true);
+      return;
+    }
 
     if (!inField && !anyModalOpen && state.activeView === 'board') {
       if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && state.activeThreadId) {
@@ -1240,6 +1469,7 @@ function bindEvents() {
 
     if (e.key !== 'Escape') return;
     toggleMoreMenu(false);
+    if (state.searchDropdownOpen) return setSearchDropdownOpen(false);
     if (state.timelineCalendarOpen) return setTimelineCalendarOpen(false);
     if (state.openCardMenuPostId) {
       state.openCardMenuPostId = null;
@@ -1248,6 +1478,7 @@ function bindEvents() {
     if (!els.lightbox.classList.contains('hidden')) closeLightbox();
     else if (!els.mapPickerBackdrop.classList.contains('hidden')) closeMapPickerModal();
     else if (!els.privacyModalBackdrop.classList.contains('hidden')) closePrivacyModal();
+    else if (!els.trashModalBackdrop.classList.contains('hidden')) closeTrashModal();
     else if (!els.confirmDialogBackdrop.classList.contains('hidden')) closeConfirmDialog();
     else if (!els.importModeBackdrop.classList.contains('hidden')) closeImportModeModal();
     else if (!els.saveListModalBackdrop.classList.contains('hidden')) closeSaveToListModal();
@@ -1295,6 +1526,7 @@ async function init() {
     state.posts = result.posts;
     state.threads = result.threads;
     state.savedItems = result.savedItems;
+    state.trash = result.trash || [];
     state.boardOrder = result.boardOrder;
     state.sortOrder = ['asc', 'desc', 'manual'].includes(saved.sortOrder) ? saved.sortOrder : 'desc';
     if (result.migrated) await persistState();
@@ -1303,6 +1535,7 @@ async function init() {
     state.posts = demo.posts;
     state.threads = demo.threads;
     state.savedItems = demo.savedItems;
+    state.trash = [];
     state.boardOrder = demo.boardOrder;
     await persistState();
   }

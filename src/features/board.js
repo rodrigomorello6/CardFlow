@@ -1,5 +1,5 @@
 // renderizacao do Quadro de cards, fios SVG, zoom por pinca e barra lateral direita
-import { BOARD_ZOOM_KEY, ICONS } from '../state/constants.js';
+import { BOARD_ZOOM_KEY, SEARCH_FILTERS, ICONS } from '../state/constants.js';
 import { state, els } from '../state/store.js';
 import { escapeHtml, hexToRgba } from '../utils/sanitize.js';
 import {
@@ -8,9 +8,11 @@ import {
   formatDateShort,
   getTypeLabel,
   getPostSummary,
+  matchSearchFilterSuggestions,
 } from '../utils/format.js';
 import { isLandscapePhone, isMobileViewport, canDragCardsToLinkBox } from '../utils/viewport.js';
 import { renderMapBlockHtml, renderYouTubeBlockHtml } from '../services/media.js';
+import { renderAudioPlaylistHtml } from '../services/audioPlayer.js';
 import {
   getThreadById,
   getThreadForPost,
@@ -181,21 +183,130 @@ function renderRightSidebar() {
     .join('');
 }
 
-// renderizacao do quadro principal e navegacao entre cards da sequencia
-function renderBoardFilters() {
-  els.boardCountTodos.textContent = state.posts.length;
-  els.boardCountTexto.textContent = state.posts.filter((p) => p.tipo === 'nota').length;
-  els.boardCountMusica.textContent = state.posts.filter((p) => p.tipo === 'letra').length;
-  els.boardCountImagem.textContent = state.posts.filter((p) => p.tipo === 'imagem').length;
-  els.boardCountMapa.textContent = state.posts.filter((p) => p.tipo === 'mapa').length;
-  els.boardCountFios.textContent = state.posts.filter((p) => {
-    const th = getThreadForPost(p.id);
-    return th && th.cardIds.length >= 2;
-  }).length;
+// busca inteligente com filtros combinaveis no dropdown (Tipo + conectados:)
+function getFilterCount(filterKey) {
+  if (state.activeView === 'timeline') {
+    return state.savedItems.filter((item) => (item.cards || []).some((c) => c.tipo === filterKey)).length;
+  }
+  if (filterKey === 'em_fio') {
+    return state.posts.filter((p) => {
+      const th = getThreadForPost(p.id);
+      return th && th.cardIds.length >= 2;
+    }).length;
+  }
+  return state.posts.filter((p) => p.tipo === filterKey).length;
+}
 
-  els.boardTypeFilters.querySelectorAll('.board-filter-pill').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.boardFilter === state.boardTypeFilter);
-  });
+function isFilterActive(filter) {
+  return filter.kind === 'connected' ? state.boardConnectedOnly : state.boardTypeFilter === filter.key;
+}
+
+function renderSearchFilterChips() {
+  const chips = [];
+  if (state.boardTypeFilter !== 'todos') {
+    const def = SEARCH_FILTERS.find((f) => f.kind === 'type' && f.key === state.boardTypeFilter);
+    if (def) {
+      chips.push(
+        `<span class="search-filter-chip" data-active-filter-kind="type"><span>${escapeHtml(def.prefix)}</span><button type="button" data-remove-search-filter="type" title="Remover filtro ${escapeHtml(def.label)}" aria-label="Remover filtro ${escapeHtml(def.label)}">&times;</button></span>`
+      );
+    }
+  }
+  if (state.boardConnectedOnly && state.activeView === 'board') {
+    chips.push(
+      `<span class="search-filter-chip is-connected" data-active-filter-kind="connected"><span>conectados:</span><button type="button" data-remove-search-filter="connected" title="Remover filtro conectados" aria-label="Remover filtro conectados">&times;</button></span>`
+    );
+  }
+  els.searchFilterChips.innerHTML = chips.join('');
+  const hasActive = chips.length > 0;
+  els.searchBox.classList.toggle('has-active-filters', hasActive);
+  els.searchFilterToggleBtn.classList.toggle('is-active', hasActive || state.searchDropdownOpen);
+  els.searchInput.placeholder = hasActive
+    ? 'Digite para buscar neste filtro...'
+    : 'Buscar ou digite / para filtrar (ex: fotos:)...';
+}
+
+function renderSearchFilterDropdown() {
+  if (!state.searchDropdownOpen) {
+    els.searchFilterDropdown.classList.add('hidden');
+    els.searchFilterToggleBtn.setAttribute('aria-expanded', 'false');
+    return;
+  }
+
+  const parsed = matchSearchFilterSuggestions(els.searchInput.value, state.activeView);
+  const items = parsed.matches.length ? parsed.matches : [];
+  if (!items.length) {
+    els.searchFilterDropdown.classList.add('hidden');
+    els.searchFilterToggleBtn.setAttribute('aria-expanded', 'false');
+    return;
+  }
+
+  if (state.searchDropdownIndex >= items.length) state.searchDropdownIndex = 0;
+  if (state.searchDropdownIndex < 0) state.searchDropdownIndex = items.length - 1;
+
+  const rowsHtml = items
+    .map((f, idx) => {
+      const count = getFilterCount(f.key);
+      const active = isFilterActive(f);
+      const highlighted = idx === state.searchDropdownIndex;
+      return `
+        <button type="button" class="search-filter-option ${active ? 'is-selected' : ''} ${highlighted ? 'is-highlighted' : ''}" data-pick-search-filter="${f.key}" role="option" aria-selected="${active}">
+          <span class="search-filter-prefix">${escapeHtml(f.prefix)}</span>
+          <span class="search-filter-name">${escapeHtml(f.label)}</span>
+          <span class="search-filter-count">${count}</span>
+        </button>
+      `;
+    })
+    .join('');
+
+  els.searchFilterDropdown.innerHTML = `
+    <div class="search-filter-drop-head">
+      <span>Filtrar por categoria</span>
+      <span class="search-filter-drop-hint">Combine tipo + conectados</span>
+    </div>
+    ${rowsHtml}
+  `;
+  els.searchFilterDropdown.classList.remove('hidden');
+  els.searchFilterToggleBtn.setAttribute('aria-expanded', 'true');
+}
+
+function setSearchDropdownOpen(open) {
+  state.searchDropdownOpen = Boolean(open);
+  if (state.searchDropdownOpen) state.searchDropdownIndex = 0;
+  renderSearchFilterChips();
+  renderSearchFilterDropdown();
+}
+
+function applySearchFilterKey(filterKey, clearQuery = true) {
+  const def = SEARCH_FILTERS.find((f) => f.key === filterKey);
+  if (!def) return;
+
+  if (def.kind === 'connected') {
+    state.boardConnectedOnly = !state.boardConnectedOnly;
+  } else {
+    state.boardTypeFilter = state.boardTypeFilter === def.key ? 'todos' : def.key;
+  }
+
+  if (clearQuery) {
+    state.searchQuery = '';
+    els.searchInput.value = '';
+  }
+
+  renderSearchFilterChips();
+  renderSearchFilterDropdown();
+}
+
+function clearAllBoardSearchFilters() {
+  state.boardTypeFilter = 'todos';
+  state.boardConnectedOnly = false;
+  state.searchQuery = '';
+  els.searchInput.value = '';
+  setSearchDropdownOpen(false);
+}
+
+// mantem sincronizado o visual da busca quando o Quadro renderiza
+function renderBoardFilters() {
+  renderSearchFilterChips();
+  if (state.searchDropdownOpen) renderSearchFilterDropdown();
 }
 
 function activateThreadAtCard(threadId, focusPostId = null, shouldScroll = false) {
@@ -283,9 +394,15 @@ function renderBoard() {
 
   const visiblePosts = getBoardPostsFiltered();
   if (!visiblePosts.length) {
+    const hasFilter = Boolean(state.searchQuery.trim() || state.boardTypeFilter !== 'todos' || state.boardConnectedOnly);
     els.kanbanColumns.innerHTML = `
       <div class="board-empty-state">
-        Nenhum card no Quadro para os filtros atuais. Crie um novo card na barra abaixo ou confira seus itens na aba Guardados.
+        <p>${
+          hasFilter && state.posts.length > 0
+            ? 'Nenhum card encontrado para a busca ou filtros ativos.'
+            : 'Nenhum card no Quadro ainda. Crie um novo card na barra abaixo ou confira seus itens na aba Guardados.'
+        }</p>
+        ${hasFilter && state.posts.length > 0 ? '<button type="button" class="secondary-btn btn-sm" data-clear-board-filters="1">Limpar filtros</button>' : ''}
       </div>
     `;
     requestAnimationFrame(() => drawFlowLines([]));
@@ -429,6 +546,7 @@ function renderPostCard(post, hasActiveFlow, chainSet, activeThread, visibleInde
 
       ${headerBlockHtml}
       ${isMapType ? renderMapBlockHtml(post.endereco, `board:${post.id}`, false, post.coordenadas) : ''}
+      ${isLyrics && post.audios?.length ? renderAudioPlaylistHtml(post.audios, `board:${post.id}`) : ''}
       ${isLyrics && post.youtubeUrl ? renderYouTubeBlockHtml(post.youtubeUrl, `board:${post.id}`) : ''}
       ${bodyHtml}
       ${isLong ? `<button type="button" class="expand-btn" data-action="toggle-expand">${isExpanded ? 'Mostrar menos' : 'Ler tudo'}</button>` : ''}
@@ -543,6 +661,11 @@ export {
   applyBoardZoomColumns,
   stepBoardZoomColumns,
   renderRightSidebar,
+  renderSearchFilterChips,
+  renderSearchFilterDropdown,
+  setSearchDropdownOpen,
+  applySearchFilterKey,
+  clearAllBoardSearchFilters,
   renderBoardFilters,
   activateThreadAtCard,
   scrollActiveStepIntoView,

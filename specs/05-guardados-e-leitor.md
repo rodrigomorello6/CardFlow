@@ -14,7 +14,8 @@
 - **Borda destacada nos fixados:**
   - `.timeline-item.is-pinned`: borda destacada `2px solid var(--accent)`, faixa lateral `4px`, fundo em gradiente suave e halo `box-shadow` externo.
   - `.sidebar-group-card.is-pinned`: borda destacada também na barra lateral direita.
-- **Detalhes no PC (`openSavedDetailModal`):** exibe cards enfileirados horizontalmente, renomear inline, fixar/desafixar, excluir e seção de anotações datadas em Markdown.
+- **Detalhes no PC (`openSavedDetailModal`):** exibe cards enfileirados horizontalmente (incluindo player de playlist de áudio e GIFs), renomear inline, fixar/desafixar, mover para Lixeira (com toast `Desfazer`) e seção de anotações datadas em Markdown.
+- **Busca & Filtros:** compartilha a busca inteligente do topo (`texto:`, `musica:`, `fotos:`, `mapa:`, `conectados:` + busca por nome das faixas de áudio) e botão `Limpar filtros` no estado vazio.
 
 ## Calendário Responsivo de Datas (`saved.js` + `saved.css`)
 - Acionado por `#timelineCalToggleBtn` (`Filtrar por data`) + botão rápido `×` (`#timelineClearDatesBtn`).
@@ -30,10 +31,10 @@
 - No mobile (`isMobileViewport()`):
   - Clicar em qualquer card de uma sequência no Quadro abre `openMobileReader({ mode: 'thread', ... })`.
   - Clicar em um item nos Guardados abre `openMobileReader({ mode: 'saved', ... })`.
-- Navegação por **swipe horizontal** (touch) ou setas laterais `← / →` + indicadores de bolinhas + `X` no topo.
-- No modo `saved`, exibe menu `⋮` (Fixar, Renomear, Excluir) e a barra inferior arredondada **Comentários** (`#readerCommentsSheet`) que pode ser puxada para cima/baixo ou tocada.
+- Navegação por **swipe horizontal** (touch) ou setas laterais `← / →` + indicadores de bolinhas + `X` no topo. Controles do player de áudio (`data-stop-card="1"`) não disparam swipe por engano.
+- No modo `saved`, exibe menu `⋮` (Fixar, Renomear, Excluir → Lixeira) e a barra inferior arredondada **Comentários** (`#readerCommentsSheet`) que pode ser puxada para cima/baixo ou tocada.
 
 ## Botão Voltar Nativo do Celular (`viewport.js` + `main.js`)
-- Toda camada mobile (dock expandido, leitor, bottom sheet e todos os 9 modais) empilha sua chave em `state.mobileNavStack` via `history.pushState`.
+- Toda camada mobile (dock expandido, leitor, bottom sheet e todos os 10 modais) empilha sua chave em `state.mobileNavStack` via `history.pushState`.
 - `scheduleHistoryBack()` agrupa múltiplos `popMobileLayer()` no mesmo tick em um único `history.go(-N)` usando `state.ignoringPopstateCount` para nunca dessincronizar o `popstate`.
 - No evento `popstate` (`src/main.js`), fecha apenas a camada do topo sem sair do app.

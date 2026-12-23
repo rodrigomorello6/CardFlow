@@ -81,8 +81,110 @@ function hexToRgba(hex, alpha) {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
-// redimensiona e comprime imagens no canvas para nao lotar o banco do navegador
+// valida dataUrl de audio local permitindo apenas formatos seguros suportados pelo navegador
+function sanitizeAudioDataUrl(raw) {
+  const str = String(raw || '').trim();
+  if (!/^data:audio\/(mpeg|mp3|wav|x-wav|ogg|webm|mp4|x-m4a|m4a|aac|flac|opus);base64,/i.test(str)) {
+    return '';
+  }
+  return str;
+}
+
+function sanitizeAudiosList(rawList) {
+  if (!Array.isArray(rawList)) return [];
+  const clean = [];
+  for (const audio of rawList) {
+    if (!audio) continue;
+    const dataUrl = sanitizeAudioDataUrl(audio.dataUrl);
+    if (!dataUrl) continue;
+    const rawName = String(audio.name || 'faixa.mp3').trim().slice(0, 140) || 'faixa.mp3';
+    clean.push({
+      id: sanitizeId(audio.id, 'aud'),
+      name: rawName,
+      dataUrl,
+      sizeBytes: typeof audio.sizeBytes === 'number' && Number.isFinite(audio.sizeBytes) ? audio.sizeBytes : Math.round((dataUrl.length * 3) / 4),
+    });
+  }
+  return clean;
+}
+
+// le um arquivo de audio local para a playlist do card (limite seguro de 15 MB por faixa)
+function readAudioFile(file, maxBytes = 15 * 1024 * 1024) {
+  return new Promise((resolve, reject) => {
+    if (!file) return reject(new Error('Arquivo inválido.'));
+    if (file.size > maxBytes) {
+      return reject(new Error(`"${file.name}" excede o limite de ${Math.round(maxBytes / (1024 * 1024))} MB por faixa.`));
+    }
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Falha ao ler arquivo de áudio.'));
+    reader.onload = () => {
+      const rawUrl = String(reader.result || '');
+      let dataUrl = sanitizeAudioDataUrl(rawUrl);
+      // fallback quando o navegador nao informa o mime no FileReader (ex: .m4a/.mp3 sem tipo no SO)
+      if (!dataUrl && rawUrl.startsWith('data:') && rawUrl.includes(';base64,')) {
+        const lower = String(file.name || '').toLowerCase();
+        let fallbackMime = 'audio/mpeg';
+        if (lower.endsWith('.wav')) fallbackMime = 'audio/wav';
+        else if (lower.endsWith('.ogg') || lower.endsWith('.opus')) fallbackMime = 'audio/ogg';
+        else if (lower.endsWith('.m4a') || lower.endsWith('.mp4')) fallbackMime = 'audio/mp4';
+        else if (lower.endsWith('.aac')) fallbackMime = 'audio/aac';
+        else if (lower.endsWith('.flac')) fallbackMime = 'audio/flac';
+        else if (lower.endsWith('.webm')) fallbackMime = 'audio/webm';
+        const body = rawUrl.slice(rawUrl.indexOf(';base64,'));
+        dataUrl = sanitizeAudioDataUrl(`data:${fallbackMime}${body}`);
+      }
+      if (!dataUrl) return reject(new Error(`Formato de áudio não suportado: ${file.name}`));
+      resolve({
+        id: generateId('aud'),
+        name: String(file.name || 'faixa.mp3').trim().slice(0, 140),
+        dataUrl,
+        sizeBytes: file.size || Math.round((dataUrl.length * 3) / 4),
+      });
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+// estima o peso aproximado de um objeto salvo (usado para mostrar tamanho na Lixeira)
+function estimatePayloadBytes(obj) {
+  try {
+    return new Blob([JSON.stringify(obj)]).size;
+  } catch {
+    return JSON.stringify(obj || '').length;
+  }
+}
+
+function formatBytesCompact(bytes) {
+  const n = Number(bytes) || 0;
+  if (n < 1024) return `${Math.max(1, Math.round(n))} B`;
+  if (n < 1024 * 1024) return `${Math.round(n / 1024)} KB`;
+  return `${(n / (1024 * 1024)).toFixed(1).replace('.', ',')} MB`;
+}
+
+// redimensiona e comprime imagens no canvas (preserva GIF animado intacto sem congelar no 1o frame)
 function compressImageFile(file, maxDimension = 1400, quality = 0.82) {
+  const isGif = file.type === 'image/gif' || /\.gif$/i.test(String(file.name || ''));
+  if (isGif) {
+    const MAX_GIF_BYTES = 8 * 1024 * 1024;
+    return new Promise((resolve, reject) => {
+      if (file.size > MAX_GIF_BYTES) {
+        return reject(new Error('GIF excede o limite de 8 MB.'));
+      }
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Falha ao ler GIF'));
+      reader.onload = () => {
+        const dataUrl = sanitizeImageDataUrl(reader.result);
+        if (!dataUrl) return reject(new Error('GIF inválido'));
+        resolve({
+          id: generateId('img'),
+          dataUrl,
+          sizeBytes: file.size || Math.round((dataUrl.length * 3) / 4),
+        });
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = () => reject(new Error('Falha ao ler imagem'));
@@ -120,6 +222,11 @@ export {
   sanitizeId,
   sanitizeImageDataUrl,
   sanitizeImagesList,
+  sanitizeAudioDataUrl,
+  sanitizeAudiosList,
+  readAudioFile,
+  estimatePayloadBytes,
+  formatBytesCompact,
   generateId,
   escapeHtml,
   normalizeSearchText,

@@ -1,10 +1,17 @@
 # Spec 03 — Quadro, Sequências SVG, Arraste FLIP & Zoom
 
 ## Arquivos Envolvidos
-- `src/features/board.js` — renderização do Quadro, filtros por tipo, fios SVG, zoom de colunas e barra lateral direita.
-- `src/features/threads.js` — lógica de sequências, cores, ordenação (`asc`/`desc`/`manual`) e checklists clicáveis.
+- `src/features/board.js` — renderização do Quadro, busca inteligente com dropdown/chips, fios SVG, zoom de colunas e barra lateral direita.
+- `src/features/threads.js` — lógica de sequências, cores, ordenação (`asc`/`desc`/`manual`), filtragem combinada e checklists clicáveis.
 - `src/features/drag.js` — motor de arraste Pointer Events + animação FLIP + soltar na box de ligações + gesto de pinça no Quadro.
-- `src/styles/board.css` e `src/styles/sidebar-drag.css`.
+- `src/styles/board.css`, `src/styles/layout.css` e `src/styles/sidebar-drag.css`.
+
+## Busca Inteligente com Dropdown (`board.js` + `threads.js` + `format.js`)
+- Substituiu a antiga barra fixa de 6 botões acima dos cards: todos os cards aparecem por padrão sem poluição visual.
+- **Ativação:** digitar `/` (em qualquer tela fora de inputs), `Ctrl+K` / `Cmd+K`, clicar no botão funil (`#searchFilterToggleBtn`) ou digitar prefixos parciais (ex.: `fot`, `mus`, `map`, `con`, `fotos: praia`).
+- **Combinação de chips (`#searchFilterChips`):** combina até 1 filtro de tipo (`texto:`, `musica:`, `fotos:`, `mapa:`) + opcionalmente `conectados:` como pílulas removíveis com `×` ou `Backspace` com input vazio.
+- Navegação no dropdown (`#searchFilterDropdown`) por setas `↑ ↓`, `Enter`/`Tab` e `Esc`.
+- Busca também pelo nome das faixas de áudio anexadas; estado vazio exibe botão rápido `Limpar filtros`.
 
 ## Quadro e Fios SVG (`board.js` + `threads.js`)
 - `renderBoard()` filtra via `getBoardPostsFiltered()`, renderiza cada card com `renderPostCard(...)` e agenda `drawFlowLines()` no próximo frame.

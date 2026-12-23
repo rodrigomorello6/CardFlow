@@ -1,9 +1,20 @@
 # Spec 06 — Mídia, Backup ZIP, LGPD, Tema & Responsividade
 
 ## Arquivos Envolvidos
+- `src/services/audioPlayer.js` — player singleton de playlist de áudio local (off-DOM) com seek, volume e cache/revogação de `ObjectURL`.
 - `src/services/media.js` — YouTube, OpenFreeMap/MapLibre GL JS e Photon.
-- `src/services/zip.js` + `src/features/backup.js` — exportação/importação `.zip` e `.json`.
+- `src/services/zip.js` + `src/features/backup.js` — exportação/importação `.zip` (incluindo `audios/` e `imagens/`) e `.json`.
 - `src/styles/tokens.css`, `src/styles/media.css`, `src/styles/responsive.css`, `src/styles/index.css`.
+
+## Player de Playlist de Áudio & GIFs Animados (`audioPlayer.js` + `sanitize.js`)
+- **Playlist de Áudio (`src/services/audioPlayer.js`):**
+  - Instância singleton `new Audio()` fora do DOM para que re-renders do Quadro (`renderBoard`) nunca cortem a música tocando.
+  - Suporta até 12 faixas por card de Música (MP3, WAV, OGG, M4A, AAC, FLAC, WebM; até 15 MB por arquivo), 100% offline no IndexedDB.
+  - Controles: nome da faixa atual no topo, `<` anterior, `▶/⏸` tocar/pausar, `>` próxima, barra de progresso arrastável (`input[type="range"]`), tempo atual/duração, botão mudo + slider de volume e lista visível de faixas abaixo (rolável a partir de 3–4 faixas com botão recolher).
+  - Interações protegidas com `data-stop-card="1"` e `data-audio-control="1"` para não disparar arraste de card nem swipe do leitor mobile.
+  - `stopAudioForOwner` e `revokeAudiosObjectUrls` param a reprodução e liberam blobs da memória ao excluir definitivamente da Lixeira.
+- **GIFs Animados (`src/utils/sanitize.js`):**
+  - Em `compressImageFile`, arquivos `image/gif` (ou `.gif`) pulam o `<canvas>` e preservam a animação original (limite 8 MB).
 
 ## Mídia & Privacidade (`src/services/media.js`)
 - **YouTube (`renderYouTubePreview`, `renderYouTubeBlockHtml`):**
@@ -21,11 +32,13 @@
 - **Segurança no `readZipEntries`:**
   - Bloqueio contra *Zip Slip* (rejeita `..`, barras iniciais e drives).
   - Limites anti-*Zip Bomb* (máx. de arquivos e bytes descompactados).
-- **Estrutura do `.zip` exportado:** `data.json`, pasta `imagens/` (arquivos reais) e pasta `listagem-md/` (arquivos `.md` dos itens em Guardados).
-- Importação aceita `.zip` ou `.json` e abre modal de escolha: **Mesclar** ou **Substituir tudo**.
+- **Estrutura do `.zip` exportado:** `data.json`, pasta `imagens/` (fotos e GIFs reais), pasta `audios/` (faixas reais da playlist) e pasta `listagem-md/` (arquivos `.md` dos itens em Guardados). Itens na Lixeira não entram no backup.
+- Ao exportar com sucesso, registra timestamp em `LAST_BACKUP_KEY` exibido no rodapé do menu `⋮`.
+- Importação aceita `.zip` ou `.json`, hidrata `imagens/` e `audios/` e abre modal de escolha: **Mesclar** ou **Substituir tudo**.
 
-## Design System & Cascata CSS (`src/styles/`)
+## Design System, Acessibilidade & Cascata CSS (`src/styles/`)
 - **Paleta Atlantic Ocean (`tokens.css`):** `#091B27`, `#254B58`, `#53828C`, `#C8EEF1`, `#F0F2EF` + Coral `#F07167`.
+- **Acessibilidade de teclado (`tokens.css`):** `:focus-visible` padronizado com outline `2px solid var(--accent)` e atalhos globais (`/` ou `Ctrl+K` busca, `N` novo card, `← →` sequência, `Esc` fechar).
 - **Ordem obrigatória em `src/styles/index.css`:**
   `tokens` → `layout` → `board` → `media` → `dock` → `modals` → `saved` → `dock-hub` → `sidebar-drag` → `mobile-reader` → `responsive`.
 - **Hierarquia de `z-index`:**

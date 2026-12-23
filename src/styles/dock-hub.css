@@ -48,6 +48,29 @@
   background: var(--danger-soft);
 }
 
+.more-menu-badge {
+  margin-left: auto;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  background: rgba(240, 113, 103, 0.18);
+  color: #f07167;
+  font-size: 10.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.more-menu-backup-note {
+  display: block;
+  margin-top: 2px;
+  font-size: 10.5px;
+  color: var(--accent);
+  opacity: 0.9;
+}
+
 .more-menu-divider {
   height: 1px;
   background: var(--border-subtle);

@@ -4,6 +4,7 @@ const THEME_KEY = 'cadernofeed_theme_v1';
 const SIDEBAR_KEY = 'cadernofeed_sidebar_open_v1';
 const TOUR_KEY = 'cardflow_tour_done_v1';
 const BOARD_ZOOM_KEY = 'cardflow_board_zoom_cols_v1';
+const LAST_BACKUP_KEY = 'cardflow_last_backup_v1';
 const DB_NAME = 'CadernoFeedKanbanDB';
 const STORE_NAME = 'state';
 const STATE_RECORD_ID = 'main';
@@ -30,15 +31,26 @@ const ICONS = {
 };
 
 
+// filtros disponiveis no dropdown inteligente da busca (combinando tipo + conectados)
+const SEARCH_FILTERS = [
+  { key: 'nota', prefix: 'texto:', label: 'Texto', kind: 'type', aliases: ['texto', 'tex', 'txt', 'nota', 'notas'] },
+  { key: 'letra', prefix: 'musica:', label: 'Música', kind: 'type', aliases: ['musica', 'mus', 'som', 'audio', 'playlist', 'letra', 'yt'] },
+  { key: 'imagem', prefix: 'fotos:', label: 'Fotos / GIFs', kind: 'type', aliases: ['fotos', 'foto', 'fot', 'imagem', 'imagens', 'img', 'gif', 'gifs'] },
+  { key: 'mapa', prefix: 'mapa:', label: 'Mapa', kind: 'type', aliases: ['mapa', 'map', 'local', 'endereco', 'lugar'] },
+  { key: 'em_fio', prefix: 'conectados:', label: 'Conectados', kind: 'connected', aliases: ['conectados', 'con', 'fio', 'fios', 'sequencia', 'seq'] },
+];
+
 export {
   STORAGE_KEY,
   THEME_KEY,
   SIDEBAR_KEY,
   TOUR_KEY,
   BOARD_ZOOM_KEY,
+  LAST_BACKUP_KEY,
   DB_NAME,
   STORE_NAME,
   STATE_RECORD_ID,
   THREAD_PALETTE,
+  SEARCH_FILTERS,
   ICONS,
 };
