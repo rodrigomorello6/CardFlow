@@ -20,7 +20,7 @@ function hasMarkdownBlockSyntax(raw) {
 
 // le linha por linha e monta titulos, listas e checkboxes (escapa html antes para evitar xss)
 function renderMarkdownHtml(raw, options = {}) {
-  const { interactivePostId = null } = options;
+  const { interactivePostId = null } = options || {};
   const lines = String(raw || '').split('\n');
   const out = [];
   let listType = null;

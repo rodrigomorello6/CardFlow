@@ -24,6 +24,10 @@ describe('Markdown, YouTube, Datas & Busca Inteligente (src/utils/format.js)', (
     expect(html).toContain('&lt;img src=x onerror=alert(1)&gt;');
     expect(html).toContain('data-md-check-post="post_1"');
     expect(html).toContain('checked');
+
+    // garante que passar null em options (ex.: modo somente leitura na Lixeira) nunca quebre
+    const readOnlyHtml = renderMarkdownHtml('- [x] Item na lixeira', null);
+    expect(readOnlyHtml).toContain('disabled');
   });
 
   it('extrai ID do YouTube de todos os formatos suportados e rejeita URLs invalidas', () => {

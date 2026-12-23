@@ -286,7 +286,7 @@ function renderTrashPostCardHtml(entry) {
   if (visibleText) {
     const useMd = hasMarkdownBlockSyntax(visibleText) || /\*\*|\*|`|~~/.test(visibleText);
     if (useMd) {
-      bodyHtml = `<div class="post-body md-rendered ${isLyrics ? 'is-lyrics' : ''} ${!isExpanded && isLong ? 'clamped' : ''}">${renderMarkdownHtml(visibleText, null)}</div>`;
+      bodyHtml = `<div class="post-body md-rendered ${isLyrics ? 'is-lyrics' : ''} ${!isExpanded && isLong ? 'clamped' : ''}">${renderMarkdownHtml(visibleText)}</div>`;
     } else {
       bodyHtml = `<div class="post-body ${isLyrics ? 'is-lyrics' : ''} ${!isExpanded && isLong ? 'clamped' : ''}">${escapeHtml(visibleText)}</div>`;
     }
