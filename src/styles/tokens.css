@@ -1,0 +1,182 @@
+/* CardFlow — Paleta Atlantic Ocean (#091B27, #254B58, #53828C, #C8EEF1, #F0F2EF) */
+
+:root {
+  --bg-page: #091b27;
+  --bg-column: #0f2534;
+  --bg-surface: #143040;
+  --bg-elevated: #254b58;
+  --bg-input: #0b202e;
+  --bg-hover: rgba(200, 238, 241, 0.08);
+  --bg-topbar: rgba(9, 27, 39, 0.92);
+  --bg-dock: rgba(15, 37, 52, 0.96);
+
+  --border-subtle: rgba(200, 238, 241, 0.11);
+  --border-strong: rgba(83, 130, 140, 0.44);
+
+  --text-primary: #f0f2ef;
+  --text-secondary: #a7c7ce;
+  --text-muted: #7fa3ac;
+
+  --accent: #c8eef1;
+  --accent-hover: #dcf6f8;
+  --accent-contrast: #091b27;
+  --accent-soft: rgba(200, 238, 241, 0.14);
+  --accent-border: rgba(200, 238, 241, 0.36);
+
+  /* Cor do Fluxo (coral oceânico padrão; muda dinamicamente por sequência) */
+  --flow-red: #f07167;
+  --flow-red-bright: #f68c84;
+  --flow-red-soft: rgba(240, 113, 103, 0.15);
+  --flow-red-glow: rgba(240, 113, 103, 0.34);
+
+  --active-flow-color: var(--flow-red);
+  --active-flow-soft: var(--flow-red-soft);
+  --active-flow-glow: var(--flow-red-glow);
+
+  /* Acentos discretos por tipo harmonizados com Atlantic Ocean */
+  --type-nota: #c8eef1;
+  --type-nota-bg: rgba(200, 238, 241, 0.13);
+  --type-letra: #f2b47c;
+  --type-letra-bg: rgba(242, 180, 124, 0.13);
+  --type-imagem: #6cd4c2;
+  --type-imagem-bg: rgba(108, 212, 194, 0.14);
+  --type-mapa: #7ec8e3;
+  --type-mapa-bg: rgba(126, 200, 227, 0.15);
+
+  --danger: #f06a6a;
+  --danger-soft: rgba(240, 106, 106, 0.14);
+
+  --shadow-card: 0 2px 12px rgba(4, 14, 21, 0.38);
+  --shadow-dock: 0 -8px 30px rgba(4, 14, 21, 0.45);
+  --shadow-modal: 0 20px 60px rgba(4, 14, 21, 0.65);
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-serif: 'Newsreader', Georgia, 'Times New Roman', serif;
+  --transition: 170ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+[data-theme="light"] {
+  --bg-page: #f0f2ef;
+  --bg-column: #e3ecec;
+  --bg-surface: #ffffff;
+  --bg-elevated: #dff2f4;
+  --bg-input: #f6f9f8;
+  --bg-hover: rgba(37, 75, 88, 0.07);
+  --bg-topbar: rgba(240, 242, 239, 0.92);
+  --bg-dock: rgba(255, 255, 255, 0.97);
+
+  --border-subtle: rgba(9, 27, 39, 0.1);
+  --border-strong: rgba(37, 75, 88, 0.28);
+
+  --text-primary: #091b27;
+  --text-secondary: #254b58;
+  --text-muted: #53828c;
+
+  --accent: #254b58;
+  --accent-hover: #1b3944;
+  --accent-contrast: #f0f2ef;
+  --accent-soft: rgba(200, 238, 241, 0.62);
+  --accent-border: rgba(83, 130, 140, 0.45);
+
+  --flow-red: #d9534f;
+  --flow-red-bright: #e8635d;
+  --flow-red-soft: rgba(217, 83, 79, 0.11);
+  --flow-red-glow: rgba(217, 83, 79, 0.25);
+
+  --type-nota: #254b58;
+  --type-nota-bg: rgba(200, 238, 241, 0.58);
+  --type-letra: #b85d19;
+  --type-letra-bg: rgba(184, 93, 25, 0.11);
+  --type-imagem: #147a6c;
+  --type-imagem-bg: rgba(20, 122, 108, 0.11);
+  --type-mapa: #1e6c88;
+  --type-mapa-bg: rgba(83, 130, 140, 0.17);
+
+  --danger: #d94343;
+  --danger-soft: rgba(217, 67, 67, 0.11);
+
+  --shadow-card: 0 2px 8px rgba(9, 27, 39, 0.06);
+  --shadow-dock: 0 -6px 24px rgba(9, 27, 39, 0.1);
+  --shadow-modal: 0 20px 50px rgba(9, 27, 39, 0.22);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  color-scheme: dark;
+  height: 100%;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+}
+
+body {
+  margin: 0;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 200ms ease, color 200ms ease;
+}
+
+button,
+input,
+textarea,
+select {
+  font-family: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Scrollbars discretas */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 9px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}
+

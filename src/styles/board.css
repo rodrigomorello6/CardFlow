@@ -1,0 +1,565 @@
+/* Quadro Cronológico Livre (Grade responsiva + Filtros por tipo e tag + SVG) */
+
+.kanban-viewport {
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  position: relative;
+  padding: 14px 20px 28px;
+}
+
+.board-filter-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.board-type-filters {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.board-filter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  transition: all var(--transition);
+}
+
+.board-filter-pill:hover {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.board-filter-pill.active {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent);
+}
+
+.filter-pill-count {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-elevated);
+  color: var(--text-muted);
+}
+
+.board-filter-pill.active .filter-pill-count {
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.filter-divider {
+  width: 1px;
+  height: 18px;
+  background: var(--border-subtle);
+  margin: 0 2px;
+}
+
+.kanban-track {
+  position: relative;
+  width: 100%;
+  min-height: 220px;
+}
+
+/* Camada SVG que desenha a linha temporal conectando os cards */
+.flow-svg-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  z-index: 25;
+  overflow: visible;
+}
+
+.flow-path-glow {
+  fill: none;
+  stroke: var(--active-flow-glow);
+  stroke-width: 8;
+  stroke-linecap: round;
+}
+
+.flow-path-line {
+  fill: none;
+  stroke: var(--active-flow-color);
+  stroke-width: 2.8;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 4px var(--active-flow-glow));
+  transition: stroke-dashoffset 320ms ease-out, stroke 220ms ease;
+}
+
+.flow-anchor-dot {
+  fill: var(--active-flow-color);
+  stroke: var(--bg-page);
+  stroke-width: 2;
+}
+
+/* Grade cronológica livre ocupando 100% da largura sem rolagem horizontal */
+.cards-board-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(285px, 1fr));
+  align-items: start;
+  gap: 16px;
+  width: 100%;
+  position: relative;
+  z-index: 5;
+}
+
+.cards-board-grid.has-zoom-cols {
+  grid-template-columns: repeat(var(--board-cols, 1), minmax(0, 1fr));
+}
+
+.cards-board-grid.is-zoom-dense {
+  gap: 10px;
+}
+
+.cards-board-grid.is-zoom-dense .post-card {
+  padding: 9px;
+  gap: 6px;
+  border-radius: 11px;
+}
+
+.cards-board-grid.is-zoom-dense .post-card-title,
+.cards-board-grid.is-zoom-dense .music-title {
+  font-size: 13px;
+}
+
+.cards-board-grid.is-zoom-dense .post-content {
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.cards-board-grid.is-zoom-dense .post-action-btn {
+  width: 24px;
+  height: 24px;
+}
+
+.cards-board-grid.is-zoom-panoramic {
+  gap: 7px;
+}
+
+.cards-board-grid.is-zoom-panoramic .post-card {
+  padding: 7px;
+  gap: 4px;
+}
+
+.cards-board-grid.is-zoom-panoramic .post-actions,
+.cards-board-grid.is-zoom-panoramic .drag-handle,
+.cards-board-grid.is-zoom-panoramic .touch-reorder-group,
+.cards-board-grid.is-zoom-panoramic .card-thread-nav {
+  display: none !important;
+}
+
+.cards-board-grid.is-zoom-panoramic .post-card-title,
+.cards-board-grid.is-zoom-panoramic .music-title {
+  font-size: 11.5px;
+  line-height: 1.25;
+}
+
+.cards-board-grid.is-zoom-panoramic .post-content {
+  font-size: 11px;
+  max-height: 58px;
+  overflow: hidden;
+}
+
+.cards-board-grid.is-zoom-panoramic .type-badge {
+  font-size: 9.5px;
+  padding: 1px 6px;
+}
+
+.cards-board-grid.is-zoom-panoramic .post-time {
+  font-size: 9.5px;
+}
+
+.board-zoom-pill {
+  position: fixed;
+  top: calc(74px + env(safe-area-inset-top, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 62;
+  padding: 6px 14px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-dock);
+  border: 1px solid var(--accent-border);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  box-shadow: 0 8px 24px rgba(4, 15, 23, 0.42);
+  pointer-events: none;
+  backdrop-filter: blur(10px);
+}
+
+.board-empty-state {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 46px 20px;
+  border: 1px dashed var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--bg-column);
+  color: var(--text-muted);
+  font-size: 13.5px;
+}
+
+/* Cards Cronológicos */
+
+.post-card {
+  position: relative;
+  background: var(--bg-surface);
+  border: 1.5px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 13px;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  transition:
+    opacity 220ms ease,
+    filter 220ms ease,
+    border-color 200ms ease,
+    box-shadow 200ms ease,
+    transform 160ms ease;
+}
+
+.post-card:hover {
+  border-color: var(--border-strong);
+}
+
+/* Cards que pertencem a um fio são clicáveis para ativar e transitar na linha temporal */
+.post-card.in-thread {
+  cursor: pointer;
+}
+
+.post-card.in-thread:hover {
+  border-color: var(--card-thread-color, rgba(239, 68, 68, 0.55));
+  transform: translateY(-1px);
+}
+
+/* Estado ESMAECIDO quando outro fio está ativo */
+.kanban-track.has-active-flow .post-card.is-dimmed {
+  opacity: 0.16;
+  filter: grayscale(0.7);
+  z-index: 1;
+}
+
+.kanban-track.has-active-flow .post-card.is-dimmed:hover {
+  opacity: 0.42;
+}
+
+/* Estado SELECIONADO NO FIO (cor dinâmica conforme humor selado ou vermelho padrão) */
+.kanban-track.has-active-flow .post-card.is-flow-selected {
+  opacity: 1;
+  filter: none;
+  border: 2px solid var(--active-flow-color);
+  box-shadow:
+    0 0 0 2px var(--active-flow-soft),
+    0 6px 20px var(--active-flow-glow);
+  z-index: 20;
+}
+
+/* Card ATUALMENTE EM FOCO ao transitar com Anterior / Próximo */
+.kanban-track.has-active-flow .post-card.is-flow-current {
+  border: 2.5px solid var(--active-flow-color);
+  box-shadow:
+    0 0 0 5px var(--active-flow-soft),
+    0 12px 30px var(--active-flow-glow);
+  transform: translateY(-2px);
+  z-index: 28;
+}
+
+.post-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.post-card-top-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.thread-step-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  font-size: 10.5px;
+  font-weight: 700;
+  background: var(--card-thread-soft, var(--flow-red-soft));
+  color: var(--card-thread-color, var(--flow-red-bright));
+  border: 1px solid var(--card-thread-border, rgba(239, 68, 68, 0.3));
+  white-space: nowrap;
+}
+
+.post-card.is-flow-current .thread-step-badge {
+  background: var(--active-flow-color);
+  color: #fff;
+  border-color: var(--active-flow-color);
+}
+
+/* Barra de navegação temporal DENTRO do card em foco */
+.card-thread-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 2px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  background: var(--active-flow-soft);
+  border: 1px solid var(--active-flow-glow);
+}
+
+.card-thread-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 8px;
+  border-radius: 7px;
+  border: 1px solid var(--active-flow-glow);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 11px;
+  font-weight: 600;
+  transition: all var(--transition);
+}
+
+.card-thread-nav-btn:hover:not(:disabled) {
+  background: var(--active-flow-color);
+  border-color: var(--active-flow-color);
+  color: #fff;
+}
+
+.card-thread-nav-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.card-thread-nav-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--active-flow-color);
+  white-space: nowrap;
+}
+
+.type-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  font-size: 10.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.type-badge.nota {
+  background: var(--type-nota-bg);
+  color: var(--type-nota);
+}
+
+.type-badge.letra {
+  background: var(--type-letra-bg);
+  color: var(--type-letra);
+}
+
+.type-badge.imagem {
+  background: var(--type-imagem-bg);
+  color: var(--type-imagem);
+}
+
+.type-badge.mapa {
+  background: var(--type-mapa-bg);
+  color: var(--type-mapa);
+}
+
+.post-actions {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  opacity: 0.65;
+  transition: opacity var(--transition);
+}
+
+.post-card:hover .post-actions {
+  opacity: 1;
+}
+
+.post-action-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  display: grid;
+  place-items: center;
+  transition: all var(--transition);
+}
+
+.post-action-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.post-action-btn.connect-btn:hover {
+  background: var(--flow-red-soft);
+  color: var(--flow-red-bright);
+}
+
+.post-action-btn.danger:hover {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.post-card-title {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.post-card.is-image-card {
+  cursor: pointer;
+}
+
+.music-mini-header {
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: var(--bg-elevated);
+  border-left: 3px solid var(--type-letra);
+}
+
+.music-band {
+  margin: 0 0 2px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--type-letra);
+  overflow-wrap: anywhere;
+}
+
+.music-title {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.post-content {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--text-primary);
+}
+
+.post-content.quote-style {
+  font-family: var(--font-serif);
+  font-size: 15.5px;
+  font-style: italic;
+  line-height: 1.48;
+}
+
+.post-content.lyrics-style {
+  font-family: var(--font-serif);
+  font-size: 14px;
+  line-height: 1.58;
+}
+
+.post-content.collapsed {
+  max-height: 112px;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(180deg, #000 58%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 58%, transparent 100%);
+}
+
+.expand-btn {
+  align-self: flex-start;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--accent);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.expand-btn:hover {
+  text-decoration: underline;
+}
+
+.post-images {
+  display: grid;
+  gap: 5px;
+}
+
+.post-images.count-1 {
+  grid-template-columns: 1fr;
+}
+
+.post-images.count-many {
+  grid-template-columns: 1fr 1fr;
+}
+
+.post-image-item {
+  position: relative;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--bg-input);
+  width: 100%;
+  aspect-ratio: 16 / 10;
+}
+
+.post-image-item img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.image-details-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 7px;
+  background: var(--type-imagem-bg);
+  border: 1px solid rgba(95, 209, 181, 0.25);
+  color: var(--type-imagem);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  transition: background-color var(--transition), border-color var(--transition);
+}
+
+.post-card.is-image-card:hover .image-details-bar {
+  border-color: rgba(95, 209, 181, 0.5);
+}
+

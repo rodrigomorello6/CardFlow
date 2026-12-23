@@ -2,14 +2,14 @@
   "name": "CardFlow — Quadro de Cards & Guardados",
   "short_name": "CardFlow",
   "description": "Organize textos, checklists, músicas com YouTube, imagens e mapas em cards visuais conectados por sequências. 100% salvo no navegador com backup em .zip.",
-  "start_url": "./",
+  "start_url": "/",
   "display": "standalone",
   "background_color": "#091b27",
   "theme_color": "#091b27",
   "lang": "pt-BR",
   "icons": [
     {
-      "src": "favicon.svg",
+      "src": "/favicon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"

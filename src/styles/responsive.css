@@ -1,0 +1,358 @@
+/* Responsividade: Tablets, Celulares em pe e Celulares deitados */
+
+/* Evita auto-zoom indesejado do Safari iOS ao tocar em campos de texto */
+@media (hover: none) and (pointer: coarse) {
+  .search-box input,
+  .input-stack textarea,
+  .composer-field-input,
+  .modal-body input:not([type="checkbox"]):not([type="radio"]),
+  .modal-body textarea,
+  .picker-search-wrap input,
+  .reader-sheet-input-row textarea,
+  .mobile-reader-rename-row input {
+    font-size: 16px;
+  }
+}
+
+/* Tablet deitado e janelas intermediarias (641px a 1120px): evita topbar espremida */
+@media (max-width: 1120px) {
+  .topbar-inner {
+    flex-wrap: wrap;
+    padding: 8px 14px;
+    gap: 8px 10px;
+  }
+
+  .search-box {
+    min-width: 180px;
+  }
+}
+
+@media (max-width: 1040px) and (min-width: 769px) {
+  html:not(.is-mobile-layout) .dock-panels-grid {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  html:not(.is-mobile-layout) .dock-panels-grid > #dockCreatePanel,
+  html:not(.is-mobile-layout) .dock-panels-grid > #dockLinkPanel {
+    min-width: 0;
+  }
+
+  html:not(.is-mobile-layout) .dock-panels-grid > #dockLinkPanel {
+    padding-left: 0;
+    padding-top: 10px;
+    border-left: none;
+    border-top: 1px solid var(--border-subtle);
+  }
+}
+
+/* Modo Mobile unificado (<= 768px OU celular deitado via html.is-mobile-layout) */
+html.is-mobile-layout,
+html.is-mobile-layout body {
+  overflow-x: hidden;
+}
+
+html.is-mobile-layout .desktop-collapsed-bar {
+  display: none !important;
+}
+
+html.is-mobile-layout .composer-dock:not(.is-hub) {
+  width: calc(100% - 16px);
+  margin: 0 auto calc(10px + env(safe-area-inset-bottom, 0px));
+  padding: 11px 12px;
+  border-radius: 18px;
+}
+
+html.is-mobile-layout .composer-left {
+  min-width: 0;
+}
+
+html.is-mobile-layout .right-sidebar {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  height: 100dvh;
+  z-index: 64;
+  width: min(310px, 86vw);
+  padding-top: env(safe-area-inset-top, 0px);
+  box-shadow: -12px 0 32px rgba(4, 15, 23, 0.55);
+}
+
+html.is-mobile-layout .toast-container {
+  top: auto;
+  bottom: calc(78px + env(safe-area-inset-bottom, 0px));
+  width: calc(100vw - 24px);
+  max-width: 440px;
+  align-items: center;
+}
+
+html.is-mobile-layout .toast {
+  max-width: 100%;
+}
+
+@media (max-width: 768px) {
+  .composer-field-row,
+  .composer-map-input-row,
+  .edit-map-input-row,
+  .map-picker-search-row,
+  .yt-preview-row {
+    flex-wrap: wrap;
+  }
+
+  .yt-preview-thumb-btn {
+    width: 100%;
+    max-width: 220px;
+  }
+
+  .map-picker-stage {
+    height: 290px;
+  }
+
+  .timeline-item {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .timeline-right-col {
+    align-items: flex-start;
+  }
+
+  .lined-card-col {
+    flex: 0 0 245px;
+  }
+}
+
+/* Celular em pe (<= 640px): topbar enxuta, filtros em 1 linha deslizavel e maximo espaco para cards */
+@media (max-width: 640px) {
+  .topbar-inner {
+    flex-wrap: wrap;
+    padding: 8px 10px;
+    gap: 6px;
+  }
+
+  .brand-subtitle,
+  #orderLockLabel,
+  #sortOrderLabel {
+    display: none;
+  }
+
+  .topbar-btn.subtle {
+    padding: 7px 9px;
+  }
+
+  .topbar-actions {
+    gap: 5px;
+  }
+
+  .search-box {
+    order: 3;
+    flex-basis: 100%;
+    max-width: none;
+  }
+
+  .kanban-viewport {
+    padding: 10px 12px 22px;
+  }
+
+  .timeline-viewport {
+    padding: 14px 12px 32px;
+  }
+
+  .board-filter-bar {
+    margin-bottom: 10px;
+  }
+
+  .board-type-filters {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+
+  .board-type-filters::-webkit-scrollbar {
+    display: none;
+  }
+
+  .board-filter-pill,
+  .filter-divider {
+    flex-shrink: 0;
+  }
+
+  .cards-board-grid:not(.has-zoom-cols) {
+    grid-template-columns: 1fr;
+  }
+
+  .composer-input-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .composer-input-row .publish-btn {
+    align-self: flex-end;
+  }
+
+  .modal-backdrop,
+  .lightbox {
+    padding: 10px;
+  }
+
+  .modal-header {
+    padding: 12px 14px;
+  }
+
+  .modal-body {
+    padding: 13px 14px;
+  }
+
+  .modal-footer {
+    padding: 10px 14px;
+  }
+
+  .paste-hint,
+  .storage-mini {
+    display: none;
+  }
+
+  .mobile-reader-card-viewport {
+    padding: 12px 42px 20px;
+  }
+
+  .timeline-date-filters {
+    width: 100%;
+    align-items: stretch;
+  }
+
+  .timeline-cal-controls {
+    width: 100%;
+  }
+
+  .timeline-cal-trigger {
+    flex: 1;
+    justify-content: space-between;
+  }
+
+  .timeline-cal-panel {
+    position: static;
+    width: 100%;
+    box-shadow: var(--shadow-card);
+  }
+
+  .cal-day-btn,
+  .cal-day-spacer {
+    height: 40px;
+  }
+}
+
+/* Celulares muito estreitos (320px - 420px): orb expandido sem cortar nas bordas */
+@media (max-width: 420px) {
+  .dock-hub.is-open,
+  .dock-hub.is-dragging {
+    gap: 6px;
+    padding: 5px 7px;
+  }
+
+  .dock-hub.is-open .dock-hub-option,
+  .dock-hub.is-dragging .dock-hub-option {
+    padding: 8px 10px;
+    font-size: 11.5px;
+    gap: 4px;
+  }
+
+  .dock-center-orb {
+    width: 44px;
+    height: 44px;
+  }
+
+  .view-tab {
+    padding: 5px 8px;
+    font-size: 12px;
+  }
+}
+
+/* Celular deitado (paisagem baixa, ex: 844x390 / 915x412): faixa superior fina e leitor adaptado */
+html.is-landscape-phone .topbar-inner {
+  flex-wrap: nowrap;
+  padding: 5px 10px;
+  gap: 7px;
+}
+
+html.is-landscape-phone .brand-subtitle,
+html.is-landscape-phone #orderLockLabel,
+html.is-landscape-phone #sortOrderLabel,
+html.is-landscape-phone .paste-hint,
+html.is-landscape-phone .storage-mini {
+  display: none;
+}
+
+html.is-landscape-phone .search-box {
+  order: 0;
+  flex-basis: auto;
+  min-width: 120px;
+  max-width: 240px;
+}
+
+html.is-landscape-phone .search-box input {
+  padding: 5px 10px 5px 30px;
+}
+
+html.is-landscape-phone .topbar-btn.subtle {
+  padding: 6px 8px;
+}
+
+html.is-landscape-phone .kanban-viewport {
+  padding: 8px 12px 16px;
+}
+
+html.is-landscape-phone .board-type-filters {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+html.is-landscape-phone .board-type-filters::-webkit-scrollbar {
+  display: none;
+}
+
+html.is-landscape-phone .board-filter-pill,
+html.is-landscape-phone .filter-divider {
+  flex-shrink: 0;
+}
+
+html.is-landscape-phone .dock-center-orb {
+  width: 42px;
+  height: 42px;
+}
+
+html.is-landscape-phone .composer-dock {
+  margin-bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+}
+
+html.is-landscape-phone .image-modal-stage {
+  min-height: 120px;
+  padding: 8px;
+}
+
+html.is-landscape-phone .image-modal-stage img {
+  max-height: 58dvh;
+}
+
+html.is-landscape-phone .image-modal-desc {
+  max-height: 20dvh;
+  padding: 8px 12px;
+  font-size: 13px;
+}
+
+html.is-landscape-phone .mobile-reader-header {
+  padding: 6px 12px;
+}
+
+html.is-landscape-phone .mobile-reader-card-viewport {
+  padding: 8px 44px 14px;
+}
+
+html.is-landscape-phone .map-picker-stage {
+  height: 190px;
+}
