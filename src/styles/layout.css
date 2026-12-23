@@ -89,8 +89,8 @@
 .search-filter-chip {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 2px 7px;
+  gap: 5px;
+  padding: 2px 4px 2px 8px;
   border-radius: var(--radius-pill);
   background: var(--accent-soft);
   border: 1px solid var(--accent-border);
@@ -98,6 +98,8 @@
   font-size: 11.5px;
   font-weight: 700;
   white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--transition), border-color var(--transition), color var(--transition);
 }
 
 .search-filter-chip.is-connected {
@@ -106,18 +108,34 @@
   color: #f07167;
 }
 
-.search-filter-chip button {
-  border: none;
-  background: transparent;
-  color: inherit;
-  font-size: 13px;
-  line-height: 1;
-  padding: 0 1px;
-  opacity: 0.78;
+.search-filter-chip:hover {
+  border-color: rgba(240, 113, 103, 0.65);
 }
 
-.search-filter-chip button:hover {
-  opacity: 1;
+.search-filter-chip-close {
+  width: 17px;
+  height: 17px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  line-height: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background-color var(--transition), border-color var(--transition), color var(--transition);
+}
+
+.search-filter-chip-close svg {
+  display: block;
+}
+
+.search-filter-chip:hover .search-filter-chip-close {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #fff;
 }
 
 .search-box input {

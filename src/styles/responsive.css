@@ -351,3 +351,54 @@ html.is-landscape-phone .mobile-reader-card-viewport {
 html.is-landscape-phone .map-picker-stage {
   height: 190px;
 }
+
+/* Responsividade da página dedicada da Lixeira (Mobile em pé e Celular deitado) */
+@media (max-width: 768px) {
+  .trash-viewport {
+    padding: 16px 14px calc(32px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .trash-page-header {
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .trash-page-title {
+    font-size: 20px;
+  }
+
+  .trash-page-actions {
+    width: 100%;
+  }
+
+  .trash-page-actions .secondary-btn,
+  .trash-page-actions .danger-outline-btn {
+    flex: 1;
+    justify-content: center;
+    min-height: 40px;
+  }
+
+  .trash-cards-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .trash-card-footer .trash-restore-btn,
+  .trash-card-footer .danger-outline-btn {
+    min-height: 38px;
+  }
+}
+
+html.is-landscape-phone .trash-viewport {
+  padding: 12px 14px calc(24px + env(safe-area-inset-bottom, 0px));
+}
+
+html.is-landscape-phone .trash-page-header {
+  padding-bottom: 10px;
+  gap: 10px;
+}
+
+html.is-landscape-phone .trash-cards-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}

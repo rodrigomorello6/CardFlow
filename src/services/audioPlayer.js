@@ -107,6 +107,33 @@ function stopAudioForOwner(ownerKey) {
   }
 }
 
+// pausa audio reproduzido dentro de um contexto especifico (ex: ao sair da pagina da Lixeira)
+function stopAudioByPrefix(prefix) {
+  if (!prefix || !playerState.ownerKey) return;
+  if (playerState.ownerKey.startsWith(`${prefix}:`)) {
+    stopAudioForOwner(playerState.ownerKey);
+  }
+}
+
+// interrompe qualquer reproducao ativa e revoga todos os blobs de audio em memoria (ex: ao apagar todos os dados)
+function stopAllAudio() {
+  if (audioEl) {
+    audioEl.pause();
+    audioEl.removeAttribute('src');
+    audioEl.load();
+  }
+  objectUrlCache.forEach((url) => URL.revokeObjectURL(url));
+  objectUrlCache.clear();
+  collapsedPlaylists.clear();
+  playerState.ownerKey = null;
+  playerState.tracks = [];
+  playerState.trackIndex = 0;
+  playerState.playing = false;
+  playerState.currentTime = 0;
+  playerState.duration = 0;
+  syncVisibleAudioPlayers();
+}
+
 function playTrack(ownerKey, tracks, index = 0) {
   if (!audioEl || !Array.isArray(tracks) || !tracks.length) return;
   const safeIndex = ((index % tracks.length) + tracks.length) % tracks.length;
@@ -394,6 +421,8 @@ export {
   handleAudioControlClick,
   handleAudioControlInput,
   stopAudioForOwner,
+  stopAudioByPrefix,
+  stopAllAudio,
   revokeAudioUrlsForTracks,
   syncVisibleAudioPlayers,
 };

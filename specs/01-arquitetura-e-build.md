@@ -5,7 +5,7 @@
 - **Build tool:** Vite `^8.4.5` (`package.json`, `vite.config.js`).
 - **Testes automatizados:** Vitest `^5.1.0` (`tests/zip.test.js`, `tests/sanitize.test.js`, `tests/format.test.js`).
 - **Node.js:** `26.x` Active LTS (`engines.node: "26.x"`).
-- **Licença:** MIT (`LICENSE` — `2026 Rodrigo Morello Junior`).
+- **Licença:** PolyForm Noncommercial 1.0.0 (`LICENSE` — `2026 Rodrigo Morello Junior`, `https://github.com/rodrigomorello6/cardflow`).
 - **Hospedagem:** Vercel estática (`vercel.json` com `"framework": "vite"`, `"buildCommand": "npm run build"`, `"outputDirectory": "dist"`).
 
 ## Comandos
@@ -22,7 +22,7 @@
   - `/manifest.webmanifest` — PWA (`start_url: "/"`, ícone `/favicon.svg`).
 - `vercel.json`:
   - `/assets/(.*)` → `public, max-age=31536000, immutable` (hash automático do Vite).
-  - Headers de segurança globais: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy` (`geolocation=(self)`).
+  - Headers de segurança globais: `Content-Security-Policy` (estrita com `script-src 'self' blob:`, sem CDNs de JS externas), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy` (`geolocation=(self)`).
 
 ## Camadas de Código (`src/`)
 | Pasta | Papel | Regra |

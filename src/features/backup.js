@@ -8,7 +8,7 @@ import { persistState, migrateLoadedState, normalizeThread, updateStorageEstimat
 import { clearYouTubePreview, clearMapPreview } from '../services/media.js';
 import { getNextThreadColorIndex } from './threads.js';
 import { buildSavedItemMarkdown, setTimelineCalendarOpen, renderTimelineCalendar } from './saved.js';
-import { renderAll } from '../ui/shell.js';
+import { renderAll, setActiveView } from '../ui/shell.js';
 
 // exporta tudo em .zip separando imagens reais (imagens/), audios reais (audios/) e arquivos .md dos guardados
 function exportBackupZip() {
@@ -257,6 +257,7 @@ async function confirmPendingImport() {
     state.posts = incoming.posts;
     state.threads = incoming.threads;
     state.savedItems = incoming.savedItems;
+    state.trash = [];
     state.boardOrder = incoming.boardOrder || [];
     state.sortOrder = incoming.sortOrder || 'desc';
   } else {
@@ -295,7 +296,8 @@ async function confirmPendingImport() {
   resetUiFilters();
   closeImportModeModal();
   await persistState();
-  renderAll();
+  if (state.activeView === 'trash') setActiveView('board');
+  else renderAll();
   showToast(`Backup ${modeLabel} com sucesso!`);
 }
 

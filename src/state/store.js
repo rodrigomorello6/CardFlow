@@ -1,7 +1,8 @@
 // estado central da aplicacao e referencias do DOM
 // guarda todos os dados do app e o estado atual da interface
 const state = {
-  activeView: 'board', // 'board' (quadro) ou 'timeline' (guardados)
+  activeView: 'board',   // 'board' (quadro), 'timeline' (guardados) ou 'trash' (lixeira)
+  previousView: 'board', // guarda a tela anterior para o botao Voltar da Lixeira
   posts: [],           // cards exibidos no quadro
   threads: [],         // sequencias que ligam cards no quadro
   savedItems: [],      // copias guardadas na aba Guardados (ficam salvas mesmo se apagar do quadro)
@@ -338,12 +339,12 @@ const els = {
   privacyExportBtn: $('privacyExportBtn'),
   privacyClearBtn: $('privacyClearBtn'),
 
-  trashModalBackdrop: $('trashModalBackdrop'),
-  closeTrashModalBtn: $('closeTrashModalBtn'),
+  trashViewport: $('trashViewport'),
+  trashBackBtn: $('trashBackBtn'),
+  trashPageCountBadge: $('trashPageCountBadge'),
   trashSummaryText: $('trashSummaryText'),
   trashList: $('trashList'),
   emptyTrashBtn: $('emptyTrashBtn'),
-  okTrashModalBtn: $('okTrashModalBtn'),
 
   mobileReaderOverlay: $('mobileReaderOverlay'),
   mobileReaderColorDot: $('mobileReaderColorDot'),

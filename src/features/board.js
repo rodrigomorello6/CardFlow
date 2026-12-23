@@ -185,6 +185,12 @@ function renderRightSidebar() {
 
 // busca inteligente com filtros combinaveis no dropdown (Tipo + conectados:)
 function getFilterCount(filterKey) {
+  if (state.activeView === 'trash') {
+    return state.trash.filter((entry) => {
+      if (entry.kind === 'post') return entry.item?.tipo === filterKey;
+      return (entry.item?.cards || []).some((c) => c.tipo === filterKey);
+    }).length;
+  }
   if (state.activeView === 'timeline') {
     return state.savedItems.filter((item) => (item.cards || []).some((c) => c.tipo === filterKey)).length;
   }
@@ -202,18 +208,19 @@ function isFilterActive(filter) {
 }
 
 function renderSearchFilterChips() {
+  const closeIconSvg = `<svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>`;
   const chips = [];
   if (state.boardTypeFilter !== 'todos') {
     const def = SEARCH_FILTERS.find((f) => f.kind === 'type' && f.key === state.boardTypeFilter);
     if (def) {
       chips.push(
-        `<span class="search-filter-chip" data-active-filter-kind="type"><span>${escapeHtml(def.prefix)}</span><button type="button" data-remove-search-filter="type" title="Remover filtro ${escapeHtml(def.label)}" aria-label="Remover filtro ${escapeHtml(def.label)}">&times;</button></span>`
+        `<button type="button" class="search-filter-chip" data-active-filter-kind="type" data-remove-search-filter="type" title="Clique para remover filtro ${escapeHtml(def.label)}" aria-label="Remover filtro ${escapeHtml(def.label)}"><span>${escapeHtml(def.prefix)}</span><span class="search-filter-chip-close" aria-hidden="true">${closeIconSvg}</span></button>`
       );
     }
   }
   if (state.boardConnectedOnly && state.activeView === 'board') {
     chips.push(
-      `<span class="search-filter-chip is-connected" data-active-filter-kind="connected"><span>conectados:</span><button type="button" data-remove-search-filter="connected" title="Remover filtro conectados" aria-label="Remover filtro conectados">&times;</button></span>`
+      `<button type="button" class="search-filter-chip is-connected" data-active-filter-kind="connected" data-remove-search-filter="connected" title="Clique para remover filtro conectados" aria-label="Remover filtro conectados"><span>conectados:</span><span class="search-filter-chip-close" aria-hidden="true">${closeIconSvg}</span></button>`
     );
   }
   els.searchFilterChips.innerHTML = chips.join('');
@@ -221,8 +228,12 @@ function renderSearchFilterChips() {
   els.searchBox.classList.toggle('has-active-filters', hasActive);
   els.searchFilterToggleBtn.classList.toggle('is-active', hasActive || state.searchDropdownOpen);
   els.searchInput.placeholder = hasActive
-    ? 'Digite para buscar neste filtro...'
-    : 'Buscar ou digite / para filtrar (ex: fotos:)...';
+    ? state.activeView === 'trash'
+      ? 'Digite para buscar neste filtro da Lixeira...'
+      : 'Digite para buscar neste filtro...'
+    : state.activeView === 'trash'
+      ? 'Buscar na Lixeira ou digite / para filtrar (ex: fotos:)...'
+      : 'Buscar ou digite / para filtrar (ex: fotos:)...';
 }
 
 function renderSearchFilterDropdown() {
@@ -258,10 +269,17 @@ function renderSearchFilterDropdown() {
     })
     .join('');
 
+  const dropHint =
+    state.activeView === 'board'
+      ? 'Combine tipo + conectados'
+      : state.activeView === 'trash'
+        ? 'Filtre itens na Lixeira'
+        : 'Filtre itens em Guardados';
+
   els.searchFilterDropdown.innerHTML = `
     <div class="search-filter-drop-head">
       <span>Filtrar por categoria</span>
-      <span class="search-filter-drop-hint">Combine tipo + conectados</span>
+      <span class="search-filter-drop-hint">${dropHint}</span>
     </div>
     ${rowsHtml}
   `;

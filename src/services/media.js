@@ -483,39 +483,25 @@ function syncMapPickerTheme() {
   state.mapLibreMap.setStyle(getOpenFreeMapStyleUrl());
 }
 
-// carrega o MapLibre GL JS sob demanda na primeira abertura do mapa para manter o site leve
-function loadMapLibreOnDemand() {
-  if (window.maplibregl) return Promise.resolve(window.maplibregl);
+// carrega o MapLibre GL JS sob demanda via chunk proprio do Vite (sem CDN externa e sem pesar na abertura)
+let maplibreLib = null;
+
+async function loadMapLibreOnDemand() {
+  if (maplibreLib) return maplibreLib;
   if (state.mapLibreLoaderPromise) return state.mapLibreLoaderPromise;
 
-  const loadPair = (cssHref, jsSrc) =>
-    new Promise((resolve, reject) => {
-      if (!document.querySelector(`link[href="${cssHref}"]`)) {
-        const link = document.createElement('link');
-        link.rel = 'stylesheet';
-        link.href = cssHref;
-        document.head.appendChild(link);
-      }
-      const script = document.createElement('script');
-      script.src = jsSrc;
-      script.async = true;
-      script.onload = () => (window.maplibregl ? resolve(window.maplibregl) : reject(new Error('MapLibre não carregou')));
-      script.onerror = () => reject(new Error('Erro ao baixar MapLibre'));
-      document.head.appendChild(script);
+  state.mapLibreLoaderPromise = Promise.all([
+    import('maplibre-gl'),
+    import('maplibre-gl/dist/maplibre-gl.css'),
+  ])
+    .then(([mod]) => {
+      maplibreLib = mod.default || mod;
+      return maplibreLib;
+    })
+    .catch((err) => {
+      state.mapLibreLoaderPromise = null;
+      throw err;
     });
-
-  state.mapLibreLoaderPromise = loadPair(
-    'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css',
-    'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js'
-  ).catch(() =>
-    loadPair(
-      'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css',
-      'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js'
-    )
-  ).catch((err) => {
-    state.mapLibreLoaderPromise = null;
-    throw err;
-  });
 
   return state.mapLibreLoaderPromise;
 }
@@ -529,9 +515,9 @@ async function setMapPickerPoint(lat, lng, shouldReverse = true, presetLabel = '
   state.mapPickerDraft.lng = coords.lng;
   els.mapPickerCoordsText.textContent = `Coordenadas: ${coords.lat.toFixed(5)}, ${coords.lng.toFixed(5)} (arraste o pino se quiser ajustar)`;
 
-  if (state.mapLibreMap && window.maplibregl) {
+  if (state.mapLibreMap && maplibreLib) {
     if (!state.mapLibreMarker) {
-      state.mapLibreMarker = new window.maplibregl.Marker({ draggable: true, color: '#38bdf8' })
+      state.mapLibreMarker = new maplibreLib.Marker({ draggable: true, color: '#38bdf8' })
         .setLngLat([coords.lng, coords.lat])
         .addTo(state.mapLibreMap);
       state.mapLibreMarker.on('dragend', () => {

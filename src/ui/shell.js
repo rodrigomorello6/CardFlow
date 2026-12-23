@@ -3,9 +3,11 @@ import { THEME_KEY, SIDEBAR_KEY } from '../state/constants.js';
 import { state, els } from '../state/store.js';
 import { isMobileViewport, pushMobileLayer, popMobileLayer } from '../utils/viewport.js';
 import { updateStorageStats, updateStorageEstimate } from '../services/db.js';
-import { syncMapPickerTheme } from '../services/media.js';
-import { renderBoard, drawFlowLines, renderRightSidebar, setSearchDropdownOpen } from '../features/board.js';
+import { syncMapPickerTheme, stopYouTubeByPrefix } from '../services/media.js';
+import { stopAudioByPrefix } from '../services/audioPlayer.js';
+import { renderBoard, drawFlowLines, renderRightSidebar, setSearchDropdownOpen, renderSearchFilterChips } from '../features/board.js';
 import { renderSavedListView, renderSavedDetailModal, setTimelineCalendarOpen } from '../features/saved.js';
+import { renderTrashPage } from '../features/trash.js';
 import {
   setDockMode,
   renderDockLinkColorSwatches,
@@ -99,15 +101,32 @@ function toggleMoreMenu(forceOpen = null) {
 
 // consulta quanto espaco o site esta ocupando no navegador
 
-function setActiveView(view) {
+function setActiveView(view, fromPopstate = false) {
+  const prevView = state.activeView;
+  if (view === 'trash' && prevView !== 'trash') {
+    state.previousView = prevView === 'timeline' ? 'timeline' : 'board';
+    pushMobileLayer('view:trash');
+  } else if (prevView === 'trash' && view !== 'trash') {
+    popMobileLayer('view:trash', fromPopstate);
+    stopYouTubeByPrefix('trash');
+    stopAudioByPrefix('trash');
+    els.trashList.innerHTML = '';
+  }
+
+  if (prevView === 'board' && view !== 'board') {
+    stopYouTubeByPrefix('board');
+  }
+
   state.activeView = view;
   const isBoard = view === 'board';
+  const isTimeline = view === 'timeline';
+  const isTrash = view === 'trash';
 
   if (state.searchDropdownOpen) {
     setSearchDropdownOpen(false);
   }
 
-  if (isBoard && state.timelineCalendarOpen) {
+  if (!isTimeline && state.timelineCalendarOpen) {
     setTimelineCalendarOpen(false);
   }
 
@@ -115,6 +134,7 @@ function setActiveView(view) {
     setDockMode('hub');
   }
 
+  // quando estiver na Lixeira, nem Quadro nem Guardados ficam selecionados
   els.viewTabs.forEach((tab) => {
     const active = tab.dataset.view === view;
     tab.classList.toggle('active', active);
@@ -125,12 +145,23 @@ function setActiveView(view) {
   els.composerCard.classList.toggle('hidden', !isBoard);
   els.orderLockBtn.classList.toggle('hidden', !isBoard);
   els.sidebarToggleBtn.classList.toggle('hidden', !isBoard);
-  els.timelineViewport.classList.toggle('hidden', isBoard);
+  els.timelineViewport.classList.toggle('hidden', !isTimeline);
+  els.trashViewport.classList.toggle('hidden', !isTrash);
 
-  if (!isBoard) {
+  renderSearchFilterChips();
+
+  if (isTrash) {
     els.flowBanner.classList.add('hidden');
+    els.sortOrderLabel.textContent = state.sortOrder === 'asc' ? 'Mais antigos' : 'Mais recentes';
+    renderTrashPage();
+    els.trashViewport.scrollTop = 0;
+  } else if (isTimeline) {
+    els.flowBanner.classList.add('hidden');
+    els.sortOrderLabel.textContent = state.sortOrder === 'asc' ? 'Mais antigos' : 'Mais recentes';
     renderSavedListView();
   } else {
+    const sortLabels = { manual: 'Ordem manual', asc: 'Mais antigos', desc: 'Mais recentes' };
+    els.sortOrderLabel.textContent = sortLabels[state.sortOrder] || 'Mais recentes';
     renderBoard();
     renderRightSidebar();
   }
@@ -139,12 +170,19 @@ function setActiveView(view) {
 
 function renderAll() {
   const sortLabels = { manual: 'Ordem manual', asc: 'Mais antigos', desc: 'Mais recentes' };
-  els.sortOrderLabel.textContent = sortLabels[state.sortOrder] || 'Mais recentes';
+  els.sortOrderLabel.textContent =
+    state.activeView === 'board'
+      ? sortLabels[state.sortOrder] || 'Mais recentes'
+      : state.sortOrder === 'asc'
+        ? 'Mais antigos'
+        : 'Mais recentes';
   renderComposerThreadChips();
   updateDockSummary();
   if (state.activeView === 'board') {
     renderBoard();
     renderRightSidebar();
+  } else if (state.activeView === 'trash') {
+    renderTrashPage();
   } else {
     renderSavedListView();
   }

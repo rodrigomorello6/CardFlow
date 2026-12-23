@@ -1,13 +1,14 @@
 // ponto de entrada do CardFlow (Vite + ES Modules)
 import './styles/index.css';
 
-import { SIDEBAR_KEY, TOUR_KEY, BOARD_ZOOM_KEY } from './state/constants.js';
+import { SIDEBAR_KEY, TOUR_KEY, BOARD_ZOOM_KEY, LAST_BACKUP_KEY } from './state/constants.js';
 import { $, state, els } from './state/store.js';
 import { applyMarkdownToolbarAction, matchSearchFilterSuggestions } from './utils/format.js';
 import { isMobileViewport, canDragCardsToLinkBox, showToast, bindSafeBackdropClose } from './utils/viewport.js';
 import {
   handleAudioControlClick,
   handleAudioControlInput,
+  stopAllAudio,
 } from './services/audioPlayer.js';
 import {
   buildDemoState,
@@ -15,6 +16,7 @@ import {
   loadPersistedState,
   persistState,
   migrateLoadedState,
+  updateStorageEstimate,
 } from './services/db.js';
 import {
   stopYouTubeByPrefix,
@@ -122,8 +124,7 @@ import {
 import { openImageModal, closeLightbox, bindLightboxEvents } from './features/lightbox.js';
 import { bindBoardDragAndZoomEvents, consumeSuppressedBoardClick } from './features/drag.js';
 import {
-  openTrashModal,
-  closeTrashModal,
+  renderTrashPage,
   restoreTrashEntry,
   requestPermanentDeleteTrashEntry,
   requestEmptyTrash,
@@ -147,7 +148,7 @@ function bindEvents() {
   els.themeToggle.addEventListener('click', toggleTheme);
   els.viewTabs.forEach((tab) => tab.addEventListener('click', () => setActiveView(tab.dataset.view)));
 
-  // resolve as faixas de audio a partir do ownerKey ("board:id", "detail:id", "reader:id")
+  // resolve as faixas de audio a partir do ownerKey ("board:id", "detail:id", "reader:id", "trash:id")
   const resolveAudioTracksByOwner = (ownerKey) => {
     const postId = String(ownerKey || '').split(':').slice(1).join(':');
     if (!postId) return [];
@@ -157,11 +158,21 @@ function bindEvents() {
       const card = (saved.cards || []).find((c) => c.id === postId);
       if (card?.audios?.length) return card.audios;
     }
+    for (const entry of state.trash) {
+      if (entry.kind === 'post' && entry.item?.id === postId && entry.item.audios?.length) {
+        return entry.item.audios;
+      }
+      if (entry.kind === 'saved') {
+        const card = (entry.item?.cards || []).find((c) => c.id === postId);
+        if (card?.audios?.length) return card.audios;
+      }
+    }
     return [];
   };
 
   const refreshActiveViewSearch = () => {
     if (state.activeView === 'board') renderBoard();
+    else if (state.activeView === 'trash') renderTrashPage();
     else renderSavedListView();
   };
 
@@ -346,7 +357,7 @@ function bindEvents() {
       return;
     }
     if (!state.tourActive && !e.target.closest('.more-menu-wrap')) toggleMoreMenu(false);
-    if (state.searchDropdownOpen && !e.target.closest('#searchBox')) setSearchDropdownOpen(false);
+    if (!state.tourActive && state.searchDropdownOpen && !e.target.closest('#searchBox')) setSearchDropdownOpen(false);
     if (state.timelineCalendarOpen && !e.target.closest('#timelineDateFilters')) setTimelineCalendarOpen(false);
     if (state.dockHubOpen && !e.target.closest('#dockHub')) setDockHubOpen(false);
     if (!e.target.closest('#mobileReaderMoreWrap')) {
@@ -1044,13 +1055,53 @@ function bindEvents() {
   });
   els.openTrashModalBtn.addEventListener('click', () => {
     toggleMoreMenu(false);
-    openTrashModal();
+    setActiveView('trash');
   });
-  els.closeTrashModalBtn.addEventListener('click', closeTrashModal);
-  els.okTrashModalBtn.addEventListener('click', closeTrashModal);
+  els.trashBackBtn.addEventListener('click', () => {
+    setActiveView(state.previousView || 'board');
+  });
   els.emptyTrashBtn.addEventListener('click', requestEmptyTrash);
-  bindSafeBackdropClose(els.trashModalBackdrop, closeTrashModal);
+  els.trashList.addEventListener('input', (e) => {
+    handleAudioControlInput(e, resolveAudioTracksByOwner);
+  });
   els.trashList.addEventListener('click', async (e) => {
+    if (handleAudioControlClick(e, resolveAudioTracksByOwner)) return;
+    if (handleMediaButtonClick(e, renderTrashPage)) return;
+
+    if (e.target.closest('[data-clear-trash-filters]')) {
+      clearAllBoardSearchFilters();
+      renderTrashPage();
+      return;
+    }
+    if (e.target.closest('[data-trash-go-back]')) {
+      setActiveView(state.previousView || 'board');
+      return;
+    }
+
+    const expandBtn = e.target.closest('[data-trash-toggle-expand]');
+    if (expandBtn) {
+      const key = `trash:${expandBtn.dataset.trashToggleExpand}`;
+      if (state.expandedPosts.has(key)) state.expandedPosts.delete(key);
+      else state.expandedPosts.add(key);
+      renderTrashPage();
+      return;
+    }
+
+    const openImg = e.target.closest('[data-trash-open-img]');
+    if (openImg) {
+      const entry = state.trash.find((t) => t.id === openImg.dataset.trashOpenImg);
+      if (entry?.kind === 'post' && entry.item?.imagens?.length) openImageModal(entry.item);
+      return;
+    }
+
+    const openSavedImg = e.target.closest('[data-trash-open-saved-img]');
+    if (openSavedImg) {
+      const entry = state.trash.find((t) => t.id === openSavedImg.dataset.trashOpenSavedImg);
+      const card = entry?.item?.cards?.[Number(openSavedImg.dataset.trashCardIdx)];
+      if (card?.imagens?.length) openImageModal(card);
+      return;
+    }
+
     const btn = e.target.closest('[data-trash-action]');
     if (!btn) return;
     if (btn.dataset.trashAction === 'restore') await restoreTrashEntry(btn.dataset.trashId);
@@ -1074,15 +1125,19 @@ function bindEvents() {
       message: 'Esta ação substituirá todos os cards do Quadro e todos os itens em Guardados pelos exemplos de demonstração. Recomendamos exportar um backup .zip antes.',
       confirmLabel: 'Sim, restaurar',
       onConfirm: async () => {
+        stopAllAudio();
         const demo = buildDemoState();
         state.posts = demo.posts;
         state.threads = demo.threads;
         state.savedItems = demo.savedItems;
+        state.trash = [];
         state.boardOrder = demo.boardOrder;
         state.sortOrder = 'desc';
         resetUiFilters();
         await persistState();
-        renderAll();
+        updateStorageEstimate();
+        if (state.activeView === 'trash') setActiveView('board');
+        else renderAll();
         showToast('Exemplos restaurados!');
       },
     });
@@ -1094,15 +1149,23 @@ function bindEvents() {
       message: 'Isso apagará todos os cards do Quadro, sequências e itens em Guardados deste navegador para você começar um mural em branco. Exporte um backup .zip antes se quiser guardar uma cópia.',
       confirmLabel: 'Sim, limpar tudo',
       onConfirm: async () => {
+        stopAllAudio();
         state.posts = [];
         state.threads = [];
         state.savedItems = [];
         state.trash = [];
         state.boardOrder = [];
         state.sortOrder = 'desc';
+        try {
+          localStorage.removeItem(LAST_BACKUP_KEY);
+        } catch {
+          // ignora se o armazenamento estiver indisponivel
+        }
         resetUiFilters();
         await persistState();
-        renderAll();
+        updateStorageEstimate();
+        if (state.activeView === 'trash') setActiveView('board');
+        else renderAll();
         showToast('Mural limpo! Pronto para começar do zero.');
       },
     });
@@ -1401,7 +1464,7 @@ function bindEvents() {
     else if (topLayer === 'modal:mapPicker') closeMapPickerModal(true);
     else if (topLayer === 'modal:confirm') closeConfirmDialog(true);
     else if (topLayer === 'modal:privacy') closePrivacyModal(true);
-    else if (topLayer === 'modal:trash') closeTrashModal(true);
+    else if (topLayer === 'view:trash') setActiveView(state.previousView || 'board', true);
     else if (topLayer === 'modal:importMode') closeImportModeModal(true);
     else if (topLayer === 'modal:saveList') closeSaveToListModal(true);
     else if (topLayer === 'modal:picker') closePostPicker(true);
@@ -1432,7 +1495,6 @@ function bindEvents() {
       els.mobileReaderOverlay,
       els.mapPickerBackdrop,
       els.privacyModalBackdrop,
-      els.trashModalBackdrop,
       els.confirmDialogBackdrop,
       els.importModeBackdrop,
       els.saveListModalBackdrop,
@@ -1478,7 +1540,6 @@ function bindEvents() {
     if (!els.lightbox.classList.contains('hidden')) closeLightbox();
     else if (!els.mapPickerBackdrop.classList.contains('hidden')) closeMapPickerModal();
     else if (!els.privacyModalBackdrop.classList.contains('hidden')) closePrivacyModal();
-    else if (!els.trashModalBackdrop.classList.contains('hidden')) closeTrashModal();
     else if (!els.confirmDialogBackdrop.classList.contains('hidden')) closeConfirmDialog();
     else if (!els.importModeBackdrop.classList.contains('hidden')) closeImportModeModal();
     else if (!els.saveListModalBackdrop.classList.contains('hidden')) closeSaveToListModal();

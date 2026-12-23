@@ -35,6 +35,6 @@
 - No modo `saved`, exibe menu `⋮` (Fixar, Renomear, Excluir → Lixeira) e a barra inferior arredondada **Comentários** (`#readerCommentsSheet`) que pode ser puxada para cima/baixo ou tocada.
 
 ## Botão Voltar Nativo do Celular (`viewport.js` + `main.js`)
-- Toda camada mobile (dock expandido, leitor, bottom sheet e todos os 10 modais) empilha sua chave em `state.mobileNavStack` via `history.pushState`.
+- Toda camada mobile (página Lixeira `'view:trash'`, dock expandido, leitor, bottom sheet e todos os 9 modais) empilha sua chave em `state.mobileNavStack` via `history.pushState`.
 - `scheduleHistoryBack()` agrupa múltiplos `popMobileLayer()` no mesmo tick em um único `history.go(-N)` usando `state.ignoringPopstateCount` para nunca dessincronizar o `popstate`.
 - No evento `popstate` (`src/main.js`), fecha apenas a camada do topo sem sair do app.

@@ -20,9 +20,9 @@ Mural visual **100% local no navegador** para criar cards (texto, música, image
 - **Experiência Mobile & Tablet:** botão central com gesto (`←` criar card / `→` criar ligações), zoom por pinça no Quadro e nas fotos, leitor em tela cheia com swipe e setas, gaveta puxável de comentários nos Guardados, modo paisagem dedicado e suporte ao botão Voltar do celular.
 - **Ordem livre ou travada:** cadeado no topo alterna entre ordem fixa e reorganização por Pointer Events + animação FLIP com prévia de espaço vazio (ou setas no touch).
 - **Guardados:** arquiva cópias independentes com título, calendário responsivo por dia/período, borda destacada nos itens fixados, renomear e anotações datadas (mantidas mesmo se o card original for apagado).
-- **Lixeira & Desfazer:** itens excluídos vão para `⋮ → Lixeira` com opção imediata de **Desfazer** (5s), exibição do espaço em KB/MB, restauração ou destruição definitiva para liberar memória do navegador.
+- **Lixeira dedicada & Desfazer:** itens excluídos vão para a página `⋮ → Lixeira` (com prévia completa dos cards, busca/filtro, opção de **Desfazer** por 5s, espaço em KB/MB, restauração ou destruição definitiva).
 - **Backup `.zip` nativo:** exporta `data.json`, fotos/GIFs reais (`imagens/`), faixas de áudio (`audios/`) e textos em Markdown (`listagem-md/`), com registro da data do último backup; importa mesclando ou substituindo tudo.
-- **Temas, Acessibilidade & Tutorial:** paleta *Atlantic Ocean* (escuro/claro), foco visível via teclado (`:focus-visible`) e tour guiado passo a passo.
+- **Temas, Acessibilidade & Tutorial:** paleta *Atlantic Ocean* (escuro/claro), fontes nativas (zero conexões externas ao abrir), foco visível via teclado (`:focus-visible`) e tour guiado adaptativo de 11 passos.
 
 ---
 
@@ -35,9 +35,9 @@ Mural visual **100% local no navegador** para criar cards (texto, música, image
 | **Armazenamento** | IndexedDB com fallback para `localStorage` + `StorageManager API`. |
 | **Backup ZIP** | Motor próprio em `src/services/zip.js` (`DataView`, `Uint8Array`, CRC32, `DecompressionStream`). |
 | **Gráficos & Mídia** | SVG DOM + `ResizeObserver` (linhas), HTML5 Audio API off-DOM (playlist), `<canvas>` (compressão), GIF nativo, Pointer Events (drag FLIP) e Pinch-to-Zoom. |
-| **Mapas (sob demanda)** | MapLibre GL JS + OpenFreeMap (sem chave/cookies), Photon (busca de endereço) e Google Maps Embed. |
+| **Mapas (sob demanda)** | `maplibre-gl` empacotado sob demanda no Vite (sem CDN externa) + OpenFreeMap (sem chave/cookies), Photon (busca de endereço) e Google Maps Embed. |
 | **Vídeo (sob demanda)** | YouTube Privacy-Enhanced (`youtube-nocookie.com`) + noEmbed (título na prévia). |
-| **Hospedagem & Segurança** | Vercel (`vercel.json` com headers HTTP), sanitização contra XSS, proteção Zip Slip/Zip Bomb e PWA. |
+| **Hospedagem & Segurança** | Vercel (`vercel.json` com `Content-Security-Policy` e headers HTTP), sanitização contra XSS, proteção Zip Slip/Zip Bomb e PWA. |
 
 ---
 
@@ -48,7 +48,7 @@ Mural visual **100% local no navegador** para criar cards (texto, música, image
 ├── package.json           # Scripts Vite 8, Vitest 5 e runtime Node.js 26 LTS
 ├── vite.config.js         # Configuração do build estático
 ├── vercel.json            # Headers de segurança e cache imutável de assets
-├── LICENSE                # Licença MIT
+├── LICENSE                # Licença PolyForm Noncommercial 1.0.0
 ├── AGENTS.md              # Instruções Spec-Driven para agentes de IA
 ├── specs/                 # Documentação Spec-Driven (INDEX.md + 6 specs por domínio)
 ├── tests/                 # Testes unitários Vitest 5 (zip, sanitize, format)
@@ -67,12 +67,14 @@ Mural visual **100% local no navegador** para criar cards (texto, música, image
 
 ## Privacidade & LGPD
 
-- **Sem coleta de dados:** nenhum dado sai do seu navegador para servidores do CardFlow (sem conta, analytics ou cookies próprios).
-- **Serviços externos opcionais:** OpenFreeMap, Photon, Google Maps, YouTube (`youtube-nocookie.com`) e geolocalização só são acionados quando você usa esses recursos.
-- **Controle total (Art. 18):** exporte seus dados em `.zip`, gerencie a Lixeira (`⋮ → Lixeira`), edite qualquer card ou apague tudo direto pelo menu `⋮ → Privacidade & LGPD`.
+- **Zero conexões ao abrir & sem coleta:** fontes nativas do sistema, zero conta, zero analytics e zero cookies próprios — nenhum dado sai do navegador para servidores do CardFlow.
+- **Serviços externos opcionais:** OpenFreeMap, Photon/Nominatim, Google Maps, YouTube (`youtube-nocookie.com`), noEmbed e geolocalização só são acionados quando você usa esses recursos.
+- **Controle total (Art. 18):** exporte seus dados em `.zip`, gerencie ou esvazie a página da Lixeira (`⋮ → Lixeira`), edite qualquer card ou apague tudo direto pelo menu `⋮ → Privacidade & LGPD`.
 
 ---
 
 ## Licença
 
-Distribuído sob a licença **MIT**. Veja [LICENSE](./LICENSE) para mais detalhes.
+Distribuído sob a licença **PolyForm Noncommercial 1.0.0** (`Copyright (c) 2026 Rodrigo Morello Junior` — [github.com/rodrigomorello6/cardflow](https://github.com/rodrigomorello6/cardflow)).
+
+Uso pessoal, educacional e de portfólio permitido mediante créditos; **uso comercial proibido** sem autorização expressa do autor. Veja [LICENSE](./LICENSE) para os termos completos.

@@ -21,11 +21,12 @@
   - Player sempre usa `https://www.youtube-nocookie.com/embed/{id}` (sob demanda ao clicar em reproduzir).
   - Título na prévia consultado em `noembed.com` com cache em memória; botão `Usar título` preenche o campo do card.
 - **Mapas (`openMapPickerModal`, `searchAddressPlaces`, `reverseGeocodePoint`):**
-  - Carrega MapLibre GL JS `4.7.1` sob demanda (lazy-load apenas ao abrir o seletor de mapa).
+  - Carrega `maplibre-gl` sob demanda via *dynamic import* do próprio build Vite (`import('maplibre-gl')` + CSS) — zero CDN externa e zero impacto no bundle inicial.
   - Tiles vetoriais via **OpenFreeMap** (`styles/dark` ou `styles/liberty`, sincronizado com `syncMapPickerTheme`), zero chave de API e zero cookies.
-  - Geocodificação via **Photon (`photon.komoot.io`)** com fallback.
+  - Geocodificação via **Photon (`photon.komoot.io`)** com fallback Nominatim.
   - **Importante:** nunca voltar para `tile.openstreetmap.org` (bloqueia requisições sem Referer / `file://`).
   - Nos cards, o embed do Google Maps é *click-to-load* (`state.loadedMaps`) para máxima leveza e privacidade.
+- **Tipografia & Zero Conexões na Abertura:** fontes 100% nativas do sistema em `tokens.css` (sem Google Fonts), garantindo zero requisições externas ao carregar a página.
 
 ## Motor ZIP & Backup (`src/services/zip.js` + `src/features/backup.js`)
 - 100% nativo sem libs (`DataView`, `Uint8Array`, CRC32, método Store na escrita e suporte a Store + Deflate via `DecompressionStream` na leitura).

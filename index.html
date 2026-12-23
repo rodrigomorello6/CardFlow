@@ -6,29 +6,28 @@
   <title>CardFlow — Quadro de Cards, Sequências & Guardados</title>
   <meta
     name="description"
-    content="Organize textos, checklists, músicas com YouTube, imagens e mapas em cards visuais conectados por sequências. 100% salvo no navegador, com exportação e importação em .zip."
+    content="Organize textos, checklists, playlists de áudio offline, YouTube, fotos, GIFs animados e mapas em cards visuais conectados por sequências. 100% salvo no navegador, sem login e com backup completo em .zip."
   />
+  <link rel="canonical" href="https://cardflow-beige.vercel.app/" />
   <meta name="theme-color" content="#091b27" />
   <!-- Open Graph / Social Preview -->
   <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://cardflow-beige.vercel.app/" />
   <meta property="og:title" content="CardFlow — Estudos, Lembretes & Momentos em Cards" />
   <meta
     property="og:description"
-    content="Mural visual interativo de cards conectados por sequências. 100% privado no navegador, leve e com backup completo em .zip."
+    content="Mural visual interativo de cards conectados por sequências (texto, playlists de áudio, fotos/GIFs e mapas). 100% privado no navegador com backup em .zip."
   />
-  <meta property="og:image" content="/og-cover.jpg" />
+  <meta property="og:image" content="https://cardflow-beige.vercel.app/og-cover.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="CardFlow — Estudos, Lembretes & Momentos em Cards" />
   <meta
     name="twitter:description"
-    content="Mural visual interativo de cards conectados por sequências. 100% privado no navegador com backup em .zip."
+    content="Mural visual interativo de cards conectados por sequências. 100% privado no navegador com backup completo em .zip."
   />
-  <meta name="twitter:image" content="/og-cover.jpg" />
+  <meta name="twitter:image" content="https://cardflow-beige.vercel.app/og-cover.jpg" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="manifest" href="/manifest.webmanifest" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
 </head>
 <body>
   <!-- Barra superior compacta -->
@@ -372,6 +371,34 @@
 
       <!-- Lista de itens guardados (Fixados no topo + Cronológica por dia) -->
       <div class="timeline-list" id="timelineList" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- TELA 3: Lixeira (página dedicada para visualizar, filtrar, restaurar ou destruir definitivamente) -->
+  <section class="trash-viewport hidden" id="trashViewport" aria-label="Lixeira">
+    <div class="trash-container">
+      <div class="trash-page-header">
+        <div class="trash-page-heading">
+          <div class="trash-title-row">
+            <h1 class="trash-page-title">Lixeira</h1>
+            <span class="trash-page-pill" id="trashPageCountBadge">0 itens</span>
+          </div>
+          <p class="trash-page-subtitle" id="trashSummaryText">
+            A lixeira está vazia — nenhum espaço extra sendo usado.
+          </p>
+        </div>
+        <div class="trash-page-actions">
+          <button type="button" class="secondary-btn" id="trashBackBtn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m15 18-6-6 6-6" />
+            </svg>
+            <span>Voltar</span>
+          </button>
+          <button type="button" class="danger-outline-btn" id="emptyTrashBtn">Esvaziar lixeira</button>
+        </div>
+      </div>
+
+      <div class="trash-cards-grid" id="trashList" aria-live="polite"></div>
     </div>
   </section>
 
@@ -1113,39 +1140,43 @@
       </div>
       <div class="modal-body privacy-modal-body">
         <div class="privacy-highlight">
-          <strong>100% Local-First · Zero coleta pelo CardFlow</strong>
+          <strong>100% Local-First · Zero coleta de dados pelo CardFlow</strong>
           <p>
-            O CardFlow não possui servidor próprio, cadastro, login, formulário de contato, analytics ou cookies de rastreamento.
-            Nenhum card, foto, anotação ou endereço que você cria é enviado para nós.
+            O CardFlow <strong>não solicita nem coleta</strong> nome, e-mail, telefone, CPF, senha, dados bancários ou perfil de navegação.
+            Não possui servidor próprio, cadastro, login, analytics, fontes externas ou cookies de rastreamento.
           </p>
         </div>
 
         <div class="privacy-section">
-          <h3>1. O que fica salvo no seu dispositivo</h3>
+          <h3>1. Quais dados ficam no seu dispositivo, para que servem e por quanto tempo</h3>
           <p>
-            Apenas o conteúdo criado por você (cards, sequências, guardados e preferências visuais) é armazenado localmente no
-            <strong>IndexedDB</strong> e no <strong>localStorage</strong> do seu próprio navegador.
-          </p>
-        </div>
-
-        <div class="privacy-section">
-          <h3>2. Serviços externos opcionais (só quando você aciona)</h3>
-          <p>
-            Para recursos online opcionais, seu navegador faz conexão direta com terceiros (recebendo apenas o IP e o termo/link solicitado naquele momento):
+            Tudo fica salvo <strong>apenas no seu navegador</strong> (<code>IndexedDB</code> e <code>localStorage</code>) pelo tempo que você quiser, até você apagar definitivamente ou limpar os dados do navegador:
           </p>
           <ul class="privacy-list">
-            <li><strong>Mapa interativo:</strong> OpenFreeMap (sem rastreamento e sem cookies) e busca de endereço via Photon / OpenStreetMap quando você abre o mapa ou clica em <em>Buscar</em>.</li>
-            <li><strong>Prévia e link de mapa:</strong> Google Maps somente ao pré-visualizar ou clicar em <em>Mostrar mapa</em> / <em>Abrir ↗</em>.</li>
-            <li><strong>Minha localização:</strong> totalmente opcional; só consulta o GPS do navegador se você clicar no botão e autorizar, apenas para posicionar o pino localmente.</li>
-            <li><strong>YouTube:</strong> carregado no modo sem cookies (<code>youtube-nocookie.com</code>), miniatura e título apenas quando você cola um link ou clica para reproduzir.</li>
-            <li><strong>Fontes visuais:</strong> Google Fonts (com fallback automático para fontes do sistema se offline).</li>
+            <li><strong>Conteúdo criado por você</strong> (cards, sequências, fotos/GIFs, playlists de áudio locais, itens em Guardados e Lixeira): usado exclusivamente para exibir, pesquisar, organizar e exportar seu mural offline.</li>
+            <li><strong>Preferências técnicas</strong> (tema claro/escuro, painel lateral, zoom de colunas, status do tutorial e data do último backup <code>.zip</code>): usadas apenas para manter sua interface configurada entre visitas.</li>
+          </ul>
+        </div>
+
+        <div class="privacy-section">
+          <h3>2. Conexões externas (hospedagem e recursos opcionais sob demanda)</h3>
+          <p>
+            Nenhum conteúdo dos seus cards é enviado ao CardFlow. As únicas conexões externas ocorrem nos cenários abaixo:
+          </p>
+          <ul class="privacy-list">
+            <li><strong>Entrega do site (Vercel):</strong> ao acessar a URL online, a infraestrutura de hospedagem processa tecnicamente seu endereço IP e cabeçalhos HTTP básicos apenas para entregar os arquivos estáticos da página — sem acesso ao que você cria no app.</li>
+            <li><strong>Mapa interativo (sob demanda):</strong> motor MapLibre servido localmente pelo CardFlow (sem CDN externa); tiles vetoriais do OpenFreeMap (sem cookies) e busca de endereço via Photon / Nominatim (OpenStreetMap) recebem apenas o IP e o endereço/coordenada buscada quando você abre o mapa ou clica em <em>Buscar</em>.</li>
+            <li><strong>Prévia e link de mapa (sob demanda):</strong> Google Maps recebe o endereço apenas ao pré-visualizar ou clicar em <em>Mostrar mapa</em> / <em>Abrir ↗</em>.</li>
+            <li><strong>Minha localização (opcional):</strong> só consulta o GPS do navegador se você clicar no botão e autorizar, exclusivamente para posicionar o pino no mapa local.</li>
+            <li><strong>YouTube (sob demanda):</strong> player sem cookies (<code>youtube-nocookie.com</code>), miniatura (<code>i.ytimg.com</code>) e título via <code>noEmbed</code> recebem apenas o link/ID do vídeo quando você cola um link ou clica para reproduzir.</li>
           </ul>
         </div>
 
         <div class="privacy-section">
           <h3>3. Seus direitos (Art. 18 da LGPD) direto na tela</h3>
           <p>
-            Como os dados ficam exclusivamente com você, é possível exercer <strong>acesso, portabilidade, correção e eliminação total</strong> a qualquer momento sem precisar de contato:
+            Como os dados ficam exclusivamente com você, é possível exercer <strong>acesso, portabilidade, correção e eliminação definitiva</strong> a qualquer momento sem precisar de contato.
+            Ao apagar um card ou item guardado, ele vai primeiro para a <strong>Lixeira</strong>; a eliminação definitiva ocorre em <em>Excluir definitivo</em>, <em>Esvaziar lixeira</em> ou no botão abaixo:
           </p>
           <div class="privacy-rights-actions">
             <button type="button" class="secondary-btn btn-sm" id="privacyExportBtn">Exportar meus dados (.zip)</button>
@@ -1155,28 +1186,6 @@
       </div>
       <div class="modal-footer">
         <button type="button" class="publish-btn" id="okPrivacyModalBtn">Entendi</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal: Lixeira (restaurar itens apagados ou destruir permanentemente para liberar espaço) -->
-  <div class="modal-backdrop hidden" id="trashModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="trashModalTitle">
-    <div class="modal-card trash-modal">
-      <div class="modal-header">
-        <div>
-          <h2 id="trashModalTitle">Lixeira</h2>
-          <p class="modal-subtitle" id="trashSummaryText">A lixeira está vazia.</p>
-        </div>
-        <button type="button" class="icon-btn" id="closeTrashModalBtn" aria-label="Fechar">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M18 6 6 18" /><path d="m6 6 12 12" />
-          </svg>
-        </button>
-      </div>
-      <div class="modal-body trash-list" id="trashList"></div>
-      <div class="modal-footer trash-footer">
-        <button type="button" class="danger-outline-btn" id="emptyTrashBtn">Esvaziar lixeira</button>
-        <button type="button" class="secondary-btn" id="okTrashModalBtn">Fechar</button>
       </div>
     </div>
   </div>
@@ -1294,7 +1303,7 @@
     <div class="tour-spotlight" id="tourSpotlight" aria-hidden="true"></div>
     <div class="tour-tooltip" id="tourTooltip">
       <div class="tour-tooltip-top">
-        <span class="tour-step-pill" id="tourStepPill">1 de 7</span>
+        <span class="tour-step-pill" id="tourStepPill">1 de 11</span>
         <button type="button" class="tour-skip-btn" id="tourSkipBtn">Pular</button>
       </div>
       <h3 class="tour-title" id="tourTitle"></h3>

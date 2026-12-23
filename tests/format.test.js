@@ -57,8 +57,13 @@ describe('Markdown, YouTube, Datas & Busca Inteligente (src/utils/format.js)', (
     expect(direct.directFilter.key).toBe('imagem');
     expect(direct.restQuery).toBe('por do sol');
 
-    // na aba Guardados nao oferece o filtro "conectados:"
+    // na aba Guardados e na pagina Lixeira nao oferece o filtro "conectados:"
     const savedSlash = matchSearchFilterSuggestions('/', 'timeline');
     expect(savedSlash.matches.some((m) => m.key === 'em_fio')).toBe(false);
+
+    const trashSlash = matchSearchFilterSuggestions('/', 'trash');
+    expect(trashSlash.matches.length).toBe(4);
+    expect(trashSlash.matches.some((m) => m.key === 'em_fio')).toBe(false);
+    expect(matchSearchFilterSuggestions('conectados:', 'trash').directFilter).toBeNull();
   });
 });
