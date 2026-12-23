@@ -158,9 +158,9 @@ function requestPermanentDeleteTrashEntry(trashId) {
   const title = entry.kind === 'saved' ? entry.item.titulo : getPostSummary(entry.item);
 
   openConfirmDialog({
-    title: 'Destruir permanentemente?',
-    message: `Deseja apagar "${title}" de forma definitiva? Ele será destruído do navegador para liberar espaço e não poderá ser recuperado.`,
-    confirmLabel: 'Destruir agora',
+    title: 'Excluir permanentemente?',
+    message: `Deseja excluir "${title}" de forma definitiva? Ele será removido do navegador para liberar espaço e não poderá ser recuperado.`,
+    confirmLabel: 'Excluir de vez',
     onConfirm: async () => {
       await permanentlyDeleteTrashEntry(trashId);
     },
@@ -175,14 +175,14 @@ async function permanentlyDeleteTrashEntry(trashId) {
   await persistState();
   renderAll();
   updateStorageEstimate();
-  showToast('Item destruído permanentemente.');
+  showToast('Item excluído permanentemente.');
 }
 
 function requestEmptyTrash() {
   if (!state.trash.length) return;
   openConfirmDialog({
     title: 'Esvaziar toda a Lixeira?',
-    message: `Isso vai destruir permanentemente ${state.trash.length} ${state.trash.length === 1 ? 'item' : 'itens'} (incluindo fotos, GIFs e músicas dentro deles) para liberar espaço no navegador. Esta ação não pode ser desfeita.`,
+    message: `Isso vai excluir permanentemente ${state.trash.length} ${state.trash.length === 1 ? 'item' : 'itens'} (incluindo fotos, GIFs e músicas dentro deles) para liberar espaço no navegador. Esta ação não pode ser desfeita.`,
     confirmLabel: 'Sim, esvaziar',
     onConfirm: async () => {
       state.trash.forEach(revokeEntryMediaUrls);
@@ -325,7 +325,7 @@ function renderTrashPostCardHtml(entry) {
 
       <div class="trash-card-footer">
         <button type="button" class="trash-restore-btn" data-trash-action="restore" data-trash-id="${entry.id}">Restaurar</button>
-        <button type="button" class="danger-outline-btn" data-trash-action="destroy" data-trash-id="${entry.id}">Excluir definitivo</button>
+        <button type="button" class="danger-outline-btn" data-trash-action="destroy" data-trash-id="${entry.id}">Excluir de vez</button>
       </div>
     </article>
   `;
@@ -379,7 +379,7 @@ function renderTrashSavedCardHtml(entry) {
 
       <div class="trash-card-footer">
         <button type="button" class="trash-restore-btn" data-trash-action="restore" data-trash-id="${entry.id}">Restaurar</button>
-        <button type="button" class="danger-outline-btn" data-trash-action="destroy" data-trash-id="${entry.id}">Excluir definitivo</button>
+        <button type="button" class="danger-outline-btn" data-trash-action="destroy" data-trash-id="${entry.id}">Excluir de vez</button>
       </div>
     </article>
   `;
@@ -405,7 +405,7 @@ function renderTrashPage() {
     els.trashList.innerHTML = `
       <div class="trash-empty-state">
         <strong>Sua Lixeira está vazia</strong>
-        <p>Quando você apagar um card do Quadro ou um item de Guardados, ele aparece aqui completo para você revisar, restaurar ou excluir definitivamente.</p>
+        <p>Cards e itens apagados aparecem aqui para você revisar, restaurar ou remover de vez.</p>
         <button type="button" class="secondary-btn" data-trash-go-back="1">${backLabel}</button>
       </div>
     `;

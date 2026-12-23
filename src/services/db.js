@@ -127,7 +127,7 @@ function buildDemoState() {
       artista: '',
       youtubeUrl: '',
       endereco: '',
-      conteudo: 'Nota rápida sem título — use o painel **à direita** para ver todas as sequências e guardados, ou o menu **⋮** no card para copiar, editar e apagar.',
+      conteudo: 'Nota rápida sem título — abra **Organização** para ver suas sequências ou toque em **⋮** para editar, copiar ou enviar à Lixeira.',
       descricao: '',
       imagens: [],
       criadoEm: iso(240),

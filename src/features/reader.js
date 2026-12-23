@@ -222,7 +222,7 @@ async function saveReaderSheetComment() {
   if (!item) return;
   const texto = els.readerSheetInput.value.trim();
   if (!texto) {
-    showToast('Escreva um comentário antes de salvar.');
+    showToast('Escreva uma anotação antes de salvar.');
     return els.readerSheetInput.focus();
   }
   item.notas = Array.isArray(item.notas) ? item.notas : [];
@@ -232,7 +232,7 @@ async function saveReaderSheetComment() {
   renderMobileReaderSheet(item);
   renderSavedListView();
   renderRightSidebar();
-  showToast('Comentário salvo!');
+  showToast('Anotação salva!');
 }
 
 async function deleteReaderSheetComment(noteId) {
@@ -243,7 +243,7 @@ async function deleteReaderSheetComment(noteId) {
   renderMobileReaderSheet(item);
   renderSavedListView();
   renderRightSidebar();
-  showToast('Comentário removido.');
+  showToast('Anotação removida.');
 }
 
 

@@ -1,10 +1,10 @@
 
 # CardFlow
-Para testar projeto -> https://cardflow-beige.vercel.app/
+Acesse online → **[cardflow-beige.vercel.app](https://cardflow-beige.vercel.app/)**
 
 ![CardFlow](./public/og-cover.jpg)
 
-Mural visual **100% local no navegador** para criar cards (texto, música, imagem e mapa), ligá-los em sequências por data e guardar cópias permanentes — sem login, sem servidor e com backup completo em `.zip`.
+Organize estudos, lembretes, playlists offline, fotos/GIFs e lugares em cards conectados na ordem que quiser — **100% privado no navegador**, sem login e com backup completo em `.zip`.
 
 ---
 
@@ -17,7 +17,7 @@ Mural visual **100% local no navegador** para criar cards (texto, música, image
   - **Mapa:** busca de endereço, prévia ao vivo e mapa interativo clicável (OpenFreeMap) + link para Google Maps.
 - **Busca inteligente (`/` ou `Ctrl+K`):** barra limpa com dropdown de parâmetros (`texto:`, `musica:`, `fotos:`, `mapa:`, `conectados:`) combináveis em chips removíveis, além de busca pelo nome das faixas de áudio.
 - **Sequências visuais com miniaturas:** arraste cards para a box de ligações e veja miniaturas em ordem (`Miniatura 1 → Miniatura 2 → Miniatura 3`) com `×` individual, escolha entre **7 cores** e navegue pelas curvas SVG dinâmicas.
-- **Experiência Mobile & Tablet:** botão central com gesto (`←` criar card / `→` criar ligações), zoom por pinça no Quadro e nas fotos, leitor em tela cheia com swipe e setas, gaveta puxável de comentários nos Guardados, modo paisagem dedicado e suporte ao botão Voltar do celular.
+- **Experiência Mobile & Tablet:** botão central com gesto (`←` criar card / `→` criar ligações), zoom por pinça no Quadro e nas fotos, leitor em tela cheia com swipe e setas, gaveta puxável de anotações nos Guardados, modo paisagem dedicado e suporte ao botão Voltar do celular.
 - **Ordem livre ou travada:** cadeado no topo alterna entre ordem fixa e reorganização por Pointer Events + animação FLIP com prévia de espaço vazio (ou setas no touch).
 - **Guardados:** arquiva cópias independentes com título, calendário responsivo por dia/período, borda destacada nos itens fixados, renomear e anotações datadas (mantidas mesmo se o card original for apagado).
 - **Lixeira dedicada & Desfazer:** itens excluídos vão para a página `⋮ → Lixeira` (com prévia completa dos cards, busca/filtro, opção de **Desfazer** por 5s, espaço em KB/MB, restauração ou destruição definitiva).

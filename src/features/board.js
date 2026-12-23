@@ -232,8 +232,8 @@ function renderSearchFilterChips() {
       ? 'Digite para buscar neste filtro da Lixeira...'
       : 'Digite para buscar neste filtro...'
     : state.activeView === 'trash'
-      ? 'Buscar na Lixeira ou digite / para filtrar (ex: fotos:)...'
-      : 'Buscar ou digite / para filtrar (ex: fotos:)...';
+      ? 'Buscar na Lixeira ou digite / para filtrar...'
+      : 'Buscar cards ou digite / para filtrar...';
 }
 
 function renderSearchFilterDropdown() {
@@ -556,7 +556,7 @@ function renderPostCard(post, hasActiveFlow, chainSet, activeThread, visibleInde
                 <span>Editar</span>
               </button>
               <div class="card-more-divider"></div>
-              <button type="button" class="card-more-item danger" data-action="delete" role="menuitem">${ICONS.trash}<span>Apagar</span></button>
+              <button type="button" class="card-more-item danger" data-action="delete" role="menuitem">${ICONS.trash}<span>Excluir</span></button>
             </div>
           </div>
         </div>

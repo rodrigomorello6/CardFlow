@@ -31,8 +31,8 @@ const TOUR_STEPS = [
     title: 'Monte ligações com miniaturas',
     getText: (mobile) =>
       mobile
-        ? 'Arraste o ícone para a direita para escolher cards na ordem do fio (1 → 2 → 3) e selecionar entre 7 cores.'
-        : 'Arraste cards do Quadro para cá na ordem desejada (1 → 2 → 3), escolha entre 7 cores e ligue tudo com um fio.',
+        ? 'Arraste o ícone para a direita para escolher cards na ordem da sequência (1 → 2 → 3) e selecionar entre 7 cores.'
+        : 'Arraste cards do Quadro para cá na ordem desejada (1 → 2 → 3), escolha entre 7 cores e conecte tudo com uma linha.',
     getTarget: (mobile) => {
       if (mobile) {
         if (state.dockMode !== 'hub') setDockMode('hub');
@@ -48,7 +48,7 @@ const TOUR_STEPS = [
     getText: (mobile) =>
       mobile
         ? 'Toque em um card conectado para abrir o leitor em tela cheia com swipe. Use pinça com 2 dedos para ajustar o zoom.'
-        : 'Clique em um card conectado para destacar o fio e avançar com ← →. No ícone ⋮ você copia, edita ou envia à Lixeira.',
+        : 'Clique em um card conectado para destacar a sequência e avançar com ← →. No ícone ⋮ você copia, edita ou envia à Lixeira.',
     getTarget: () =>
       els.kanbanColumns.querySelector('.post-card.in-thread') ||
       els.kanbanColumns.querySelector('.post-card') ||
@@ -102,7 +102,7 @@ const TOUR_STEPS = [
     title: 'Cards guardados e anotações',
     getText: (mobile) =>
       mobile
-        ? 'Toque no card guardado para ler em tela cheia e puxe a barra inferior de Comentários para registrar anotações.'
+        ? 'Toque no card guardado para ler em tela cheia e puxe a barra inferior de Anotações para registrar notas datadas.'
         : 'Abra um item guardado para rever o histórico fiel, fixar no topo com destaque, renomear ou adicionar anotações datadas.',
     getTarget: () => els.timelineList.querySelector('.timeline-item') || els.timelineList,
   },

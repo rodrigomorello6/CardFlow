@@ -216,7 +216,7 @@ function updateDockSummary() {
 async function applyComposerLinksNow() {
   const ids = state.composerSelectedCardIds.filter((id) => state.posts.some((p) => p.id === id));
   if (ids.length < 2) {
-    return showToast('Arraste pelo menos 2 cards para a box para ligar com um fio.');
+    return showToast('Arraste pelo menos 2 cards para montar a sequência.');
   }
   const colorIdx = getComposerLinkColorIndex();
   const th = mergeCardsIntoThread(ids, null, colorIdx, true);
@@ -226,7 +226,7 @@ async function applyComposerLinksNow() {
   renderComposerThreadChips();
   if (th) {
     activateThreadAtCard(th.id, ids[0], true);
-    showToast(`Fio ligado na ordem exata (${ids.length} cards)!`);
+    showToast(`Sequência ligada na ordem escolhida (${ids.length} cards)!`);
   } else {
     renderAll();
   }
@@ -279,7 +279,7 @@ function renderLinkMiniCardHtml(post, idx, colorHex) {
       <div class="link-mini-top">
         <span class="link-chip-order">${idx + 1}</span>
         <span class="link-mini-type type-badge ${post.tipo}">${escapeHtml(typeLabel)}</span>
-        <button type="button" class="link-mini-remove" data-remove-composer-link="${post.id}" title="Tirar da amarração" aria-label="Tirar card da amarração">
+        <button type="button" class="link-mini-remove" data-remove-composer-link="${post.id}" title="Remover da sequência" aria-label="Remover card da sequência">
           <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M18 6 6 18" /><path d="m6 6 12 12" />
           </svg>
@@ -302,9 +302,9 @@ function renderComposerThreadChips() {
     .filter(Boolean);
 
   if (!selectedPosts.length) {
-    els.composerSelectedChips.innerHTML = `<span class="composer-thread-empty">Arraste cards do Quadro para cá na ordem do fio — ou clique em <strong>Escolher na lista</strong>.</span>`;
+    els.composerSelectedChips.innerHTML = `<span class="composer-thread-empty">Arraste cards do Quadro para cá na ordem da sequência — ou clique em <strong>Escolher na lista</strong>.</span>`;
     els.openComposerPickerLabel.textContent = 'Escolher na lista';
-    els.composerLinksHint.textContent = 'Arraste cards do Quadro para cá (funciona mesmo com Ordem fixa)';
+    els.composerLinksHint.textContent = 'Arraste cards para cá na ordem da sequência';
   } else {
     els.composerSelectedChips.innerHTML = selectedPosts
       .map(
@@ -316,8 +316,8 @@ function renderComposerThreadChips() {
     els.openComposerPickerLabel.textContent = `Escolher na lista (${selectedPosts.length})`;
     els.composerLinksHint.textContent =
       selectedPosts.length === 1
-        ? 'Arraste mais 1 card para ligar o fio (ou publique um novo card ao lado)'
-        : `Ordem do fio: 1 → ${selectedPosts.length} (arraste as miniaturas para reordenar)`;
+        ? 'Arraste mais 1 card para ligar a linha (ou publique um novo card ao lado)'
+        : `Ordem da sequência: 1 → ${selectedPosts.length} (arraste as miniaturas para reordenar)`;
   }
 
   els.applyLinkNowBtn.disabled = selectedPosts.length < 2;
@@ -602,7 +602,7 @@ function openPostPicker(mode, options = {}) {
     state.pickerColorIndex =
       state.composerThreadColorIndex !== null ? state.composerThreadColorIndex : getNextThreadColorIndex();
     els.pickerModalTitle.textContent = 'Conectar novo card a cards existentes';
-    els.pickerModalSubtitle.textContent = 'Marque os cards e escolha a cor da linha — eles serão ligados por ordem de data';
+    els.pickerModalSubtitle.textContent = 'Marque os cards da sequência e escolha a cor da linha';
   } else if (mode === 'editThread') {
     const th = getThreadById(options.threadId);
     if (!th) return;

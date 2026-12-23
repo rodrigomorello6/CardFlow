@@ -89,7 +89,7 @@
         <input
           id="searchInput"
           type="search"
-          placeholder="Buscar ou digite / para filtrar (ex: fotos:)..."
+          placeholder="Buscar cards ou digite / para filtrar..."
           autocomplete="off"
           aria-autocomplete="list"
           aria-controls="searchFilterDropdown"
@@ -275,7 +275,7 @@
     <main class="kanban-viewport" id="kanbanViewport" aria-label="Quadro de cards">
       <div class="board-filter-bar" id="boardFilterBar">
         <div class="drag-mode-banner hidden" id="dragModeBanner">
-          <span>Modo mover ativo — arraste os cards (ou use ← → no celular) para mudar a ordem no Quadro. As sequências mantêm sua ordem própria.</span>
+          <span>Modo mover ativo — arraste os cards para reordenar. Suas sequências continuam intactas.</span>
           <button type="button" class="drag-lock-inline-btn" id="inlineLockBtn">Fixar ordem</button>
         </div>
       </div>
@@ -321,7 +321,7 @@
         <div>
           <h1 class="timeline-title">Guardados</h1>
           <p class="timeline-subtitle">
-            Seus estudos, lembretes e momentos arquivados com título. Tudo que está aqui continua salvo mesmo se você apagar os cards do Quadro.
+            Seus cards e sequências arquivados com título — preservados aqui mesmo se você apagar do Quadro.
           </p>
         </div>
         <div class="timeline-date-filters" id="timelineDateFilters">
@@ -648,7 +648,7 @@
         <div class="composer-rects-title-wrap">
           <span class="flow-dot" id="linkPanelFlowDot" aria-hidden="true"></span>
           <span class="rects-title">Criar ligações</span>
-          <span class="rects-sub" id="composerLinksHint">Arraste cards do Quadro para a box na ordem do fio (ou clique em Escolher)</span>
+          <span class="rects-sub" id="composerLinksHint">Arraste cards para cá na ordem da sequência</span>
         </div>
         <div class="dock-panel-actions">
           <button type="button" class="dock-switch-btn" id="switchToCreateBoxBtn" title="Ir para criação de card">
@@ -670,8 +670,8 @@
 
       <div class="link-panel-footer">
         <div class="link-color-group">
-          <span class="picker-color-label">Cor do fio:</span>
-          <div class="picker-color-swatches" id="dockLinkColorSwatches" role="radiogroup" aria-label="Escolher cor do fio"></div>
+          <span class="picker-color-label">Cor da linha:</span>
+          <div class="picker-color-swatches" id="dockLinkColorSwatches" role="radiogroup" aria-label="Escolher cor da linha"></div>
           <span class="picker-color-name" id="dockLinkColorName"></span>
         </div>
 
@@ -730,7 +730,7 @@
           <input
             id="saveListTitleInput"
             type="text"
-            placeholder="Ex: Resumo de Grafos, Lembretes da semana, Viagem..."
+            placeholder="Ex.: Resumo de Grafos, Lembretes da semana, Viagem..."
             maxlength="160"
             autocomplete="off"
           />
@@ -771,7 +771,7 @@
             </svg>
             <span id="detailPinSavedLabel">Fixar no topo</span>
           </button>
-          <button type="button" class="secondary-btn btn-sm danger-outline-btn" id="detailDeleteSavedBtn" title="Excluir permanentemente dos Guardados">
+          <button type="button" class="secondary-btn btn-sm danger-outline-btn" id="detailDeleteSavedBtn" title="Mover para a Lixeira">
             Excluir
           </button>
           <button type="button" class="icon-btn" id="closeTimelineDetailBtn" aria-label="Fechar">
@@ -828,7 +828,7 @@
       <div class="modal-header">
         <div>
           <h2 id="pickerModalTitle">Escolher cards para a sequência</h2>
-          <p class="modal-subtitle" id="pickerModalSubtitle">Marque os cards que pertencem ao mesmo assunto — eles serão ligados por ordem de data</p>
+          <p class="modal-subtitle" id="pickerModalSubtitle">Marque os cards da sequência e escolha a cor da linha</p>
         </div>
         <button type="button" class="icon-btn" id="closePickerModalBtn" aria-label="Fechar">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -845,7 +845,7 @@
           <input
             id="pickerSearchInput"
             type="search"
-            placeholder="Pesquisar por data (ex: 21/12), título, banda, endereço ou trecho..."
+            placeholder="Pesquisar por data (ex.: 21/12), título, banda, endereço ou trecho..."
             autocomplete="off"
           />
         </div>
@@ -914,8 +914,8 @@
       </div>
       <div class="modal-body">
         <div class="field-group hidden" id="editBandGroup">
-          <label for="editBandInput">Banda</label>
-          <input id="editBandInput" type="text" placeholder="Nome da banda" maxlength="120" />
+          <label for="editBandInput">Banda / Artista</label>
+          <input id="editBandInput" type="text" placeholder="Nome da banda ou artista" maxlength="120" />
         </div>
         <div class="field-group hidden" id="editAddressGroup">
           <label for="editAddressInput">Endereço ou local *</label>
@@ -1140,7 +1140,7 @@
       </div>
       <div class="modal-body privacy-modal-body">
         <div class="privacy-highlight">
-          <strong>100% Local-First · Zero coleta de dados pelo CardFlow</strong>
+          <strong>100% no seu navegador · Privacidade total</strong>
           <p>
             O CardFlow <strong>não solicita nem coleta</strong> nome, e-mail, telefone, CPF, senha, dados bancários ou perfil de navegação.
             Não possui servidor próprio, cadastro, login, analytics, fontes externas ou cookies de rastreamento.
@@ -1268,13 +1268,13 @@
     <!-- Fundo escurecido atrás da gaveta de comentários quando expandida -->
     <div class="reader-sheet-backdrop hidden" id="readerSheetBackdrop"></div>
 
-    <!-- Barra retangular arredondada no rodapé (Bottom Sheet de comentários/anotações nos Guardados) -->
-    <section class="reader-comments-sheet hidden" id="readerCommentsSheet" aria-label="Comentários e anotações">
+    <!-- Barra retangular arredondada no rodapé (Bottom Sheet de anotações nos Guardados) -->
+    <section class="reader-comments-sheet hidden" id="readerCommentsSheet" aria-label="Anotações">
       <div class="reader-sheet-handle" id="readerSheetHandle" role="button" tabindex="0" aria-expanded="false">
         <span class="reader-sheet-pill" aria-hidden="true"></span>
         <div class="reader-sheet-bar-row">
           <span class="reader-sheet-title">
-            Comentários <span class="reader-sheet-count" id="readerSheetCount">0</span>
+            Anotações <span class="reader-sheet-count" id="readerSheetCount">0</span>
           </span>
           <span class="reader-sheet-hint" id="readerSheetHint">Puxe para cima ↑</span>
         </div>
@@ -1282,15 +1282,15 @@
       <div class="reader-sheet-body" id="readerSheetBody">
         <div class="reader-sheet-list" id="readerSheetList"></div>
         <div class="reader-sheet-form">
-          <div class="md-toolbar" data-md-target="readerSheetInput" role="toolbar" aria-label="Formatação de comentário">
+          <div class="md-toolbar" data-md-target="readerSheetInput" role="toolbar" aria-label="Formatação de anotação">
             <button type="button" class="md-btn" data-md="bold"><strong>Negrito</strong></button>
             <button type="button" class="md-btn" data-md="italic"><em>Itálico</em></button>
             <button type="button" class="md-btn" data-md="ul">• Lista</button>
             <button type="button" class="md-btn" data-md="check">☑ Checklist</button>
           </div>
           <div class="reader-sheet-input-row">
-            <textarea id="readerSheetInput" rows="2" placeholder="Escreva um comentário ou anotação..."></textarea>
-            <button type="button" class="publish-btn btn-sm" id="readerSheetSaveBtn">Comentar</button>
+            <textarea id="readerSheetInput" rows="2" placeholder="Escreva uma anotação..."></textarea>
+            <button type="button" class="publish-btn btn-sm" id="readerSheetSaveBtn">Salvar</button>
           </div>
         </div>
       </div>
