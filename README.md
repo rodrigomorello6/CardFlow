@@ -46,6 +46,8 @@ Mural visual **100% local no navegador** para criar cards (texto, música, image
 ├── package.json           # Scripts Vite 8 e runtime Node.js 26 LTS
 ├── vite.config.js         # Configuração do build estático
 ├── vercel.json            # Headers de segurança e cache imutável de assets
+├── AGENTS.md              # Instruções Spec-Driven para agentes de IA
+├── specs/                 # Documentação Spec-Driven (INDEX.md + 6 specs por domínio)
 ├── public/                # favicon.svg, og-cover.jpg e manifest.webmanifest
 └── src/
     ├── main.js            # Ponto de entrada, eventos e inicialização
