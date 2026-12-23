@@ -5,6 +5,7 @@
   const THEME_KEY = 'cadernofeed_theme_v1';
   const SIDEBAR_KEY = 'cadernofeed_sidebar_open_v1';
   const TOUR_KEY = 'cardflow_tour_done_v1';
+  const BOARD_ZOOM_KEY = 'cardflow_board_zoom_cols_v1';
   const DB_NAME = 'CadernoFeedKanbanDB';
   const STORE_NAME = 'state';
   const STATE_RECORD_ID = 'main';
@@ -46,6 +47,8 @@
     sidebarExpandedSaved: new Set(),
 
     boardTypeFilter: 'todos',
+    boardZoomCols: null, // numero de colunas escolhido por pinca (null = automatico)
+    lightboxZoom: { scale: 1, tx: 0, ty: 0 },
     searchQuery: '',
     activeThreadId: null,
     activeStepPostId: null,
@@ -161,6 +164,7 @@
     inlineLockBtn: $('inlineLockBtn'),
     kanbanTrack: $('kanbanTrack'),
     kanbanColumns: $('kanbanColumns'),
+    boardZoomPill: $('boardZoomPill'),
     flowSvgLayer: $('flowSvgLayer'),
     rightSidebar: $('rightSidebar'),
     closeSidebarBtn: $('closeSidebarBtn'),
@@ -332,9 +336,11 @@
     confirmMapPickerBtn: $('confirmMapPickerBtn'),
 
     lightbox: $('lightbox'),
+    lightboxStage: $('lightboxStage'),
     lightboxTitle: $('lightboxTitle'),
     lightboxDate: $('lightboxDate'),
     lightboxImg: $('lightboxImg'),
+    lightboxZoomBadge: $('lightboxZoomBadge'),
     lightboxThumbs: $('lightboxThumbs'),
     lightboxDesc: $('lightboxDesc'),
     lightboxClose: $('lightboxClose'),
@@ -1392,8 +1398,81 @@
     });
   }
 
-  // detecta modo mobile (<= 768px) e gerencia a pilha do botao Voltar nativo do celular
-  const isMobileViewport = () => window.matchMedia('(max-width: 768px)').matches;
+  // detecta celular deitado (tela touch com altura baixa, ex: 844x390 ou 915x412)
+  const isLandscapePhone = () =>
+    window.matchMedia('(hover: none) and (pointer: coarse) and (max-height: 520px)').matches;
+
+  // detecta modo mobile (<= 768px ou celular deitado) e gerencia a pilha do botao Voltar nativo
+  const isMobileViewport = () =>
+    window.matchMedia('(max-width: 768px)').matches || isLandscapePhone();
+
+  // limites de colunas para zoom por pinca no Quadro conforme o tamanho/orientacao da tela
+  function getBoardZoomLimits() {
+    if (isLandscapePhone()) return { min: 1, max: 4, def: 2 };
+    if (window.innerWidth <= 520) return { min: 1, max: 3, def: 1 };
+    if (window.innerWidth <= 768) return { min: 1, max: 4, def: 2 };
+    return { min: 2, max: 5, def: null };
+  }
+
+  let boardZoomPillTimer = null;
+
+  function showBoardZoomPill(cols) {
+    if (!els.boardZoomPill) return;
+    els.boardZoomPill.textContent = `${cols} ${cols === 1 ? 'coluna' : 'colunas'}`;
+    els.boardZoomPill.classList.remove('hidden');
+    clearTimeout(boardZoomPillTimer);
+    boardZoomPillTimer = setTimeout(() => {
+      els.boardZoomPill.classList.add('hidden');
+    }, 1250);
+  }
+
+  function applyBoardZoomColumns(showBadge = false) {
+    const { min, max, def } = getBoardZoomLimits();
+    const mobile = isMobileViewport();
+    const isTouch = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+    const allowCustomZoom = mobile || isTouch;
+    let cols = allowCustomZoom ? state.boardZoomCols : null;
+
+    if (cols !== null) {
+      cols = Math.max(min, Math.min(max, cols));
+    } else if (mobile && def && def > 1) {
+      cols = def;
+    }
+
+    if (cols !== null && allowCustomZoom) {
+      els.kanbanColumns.style.setProperty('--board-cols', String(cols));
+      els.kanbanColumns.classList.add('has-zoom-cols');
+      const isNarrow = window.innerWidth <= 640;
+      const isMid = window.innerWidth <= 920;
+      els.kanbanColumns.classList.toggle('is-zoom-dense', (cols >= 2 && isNarrow) || (cols >= 3 && isMid));
+      els.kanbanColumns.classList.toggle('is-zoom-panoramic', (cols >= 3 && isNarrow) || (cols >= 4 && isMid));
+      if (showBadge) showBoardZoomPill(cols);
+    } else {
+      els.kanbanColumns.style.removeProperty('--board-cols');
+      els.kanbanColumns.classList.remove('has-zoom-cols', 'is-zoom-dense', 'is-zoom-panoramic');
+    }
+
+    if (state.activeThreadId && state.activeView === 'board') {
+      requestAnimationFrame(() => drawFlowLines());
+    }
+  }
+
+  function stepBoardZoomColumns(delta) {
+    const { min, max, def } = getBoardZoomLimits();
+    const current = state.boardZoomCols !== null ? state.boardZoomCols : (def || 3);
+    const next = Math.max(min, Math.min(max, current + delta));
+    if (next === state.boardZoomCols && state.boardZoomCols !== null) {
+      showBoardZoomPill(next);
+      return;
+    }
+    state.boardZoomCols = next;
+    try {
+      localStorage.setItem(BOARD_ZOOM_KEY, String(next));
+    } catch {
+      // ignora se o armazenamento estiver indisponivel
+    }
+    applyBoardZoomColumns(true);
+  }
 
   function canDragCardsToLinkBox() {
     if (isMobileViewport()) return state.dockMode === 'link';
@@ -1705,6 +1784,11 @@
 
   function syncDockForViewport(force = false) {
     const mobile = isMobileViewport();
+    const landscapePhone = isLandscapePhone();
+    els.html.classList.toggle('is-mobile-layout', mobile);
+    els.html.classList.toggle('is-landscape-phone', landscapePhone);
+    applyBoardZoomColumns(false);
+
     if (!force && lastViewportIsMobile === mobile) return;
     lastViewportIsMobile = mobile;
 
@@ -4693,10 +4777,41 @@
     }, 2800);
   }
 
+  function applyLightboxTransform() {
+    const z = state.lightboxZoom;
+    z.scale = Math.max(1, Math.min(4, z.scale));
+    if (z.scale <= 1.02) {
+      z.scale = 1;
+      z.tx = 0;
+      z.ty = 0;
+      els.lightboxImg.style.transform = '';
+      els.lightboxStage.classList.remove('is-zoomed');
+      els.lightboxZoomBadge.classList.add('hidden');
+      return;
+    }
+
+    const stageRect = els.lightboxStage.getBoundingClientRect();
+    const maxX = Math.max(40, (stageRect.width * (z.scale - 1)) / 2 + 40);
+    const maxY = Math.max(40, (stageRect.height * (z.scale - 1)) / 2 + 40);
+    z.tx = Math.max(-maxX, Math.min(maxX, z.tx));
+    z.ty = Math.max(-maxY, Math.min(maxY, z.ty));
+
+    els.lightboxImg.style.transform = `translate3d(${z.tx}px, ${z.ty}px, 0) scale(${z.scale})`;
+    els.lightboxStage.classList.add('is-zoomed');
+    els.lightboxZoomBadge.textContent = `${z.scale.toFixed(1)}× · 2× toque para resetar`;
+    els.lightboxZoomBadge.classList.remove('hidden');
+  }
+
+  function resetLightboxZoom() {
+    state.lightboxZoom = { scale: 1, tx: 0, ty: 0 };
+    applyLightboxTransform();
+  }
+
   function openImageModal(post) {
     const images = post.imagens || [];
     if (!images.length) return;
 
+    resetLightboxZoom();
     els.lightboxTitle.textContent = post.titulo || '';
     els.lightboxTitle.classList.toggle('hidden', !post.titulo);
     els.lightboxDate.textContent = formatDateFull(post.criadoEm);
@@ -4720,6 +4835,7 @@
   }
 
   function closeLightbox(fromPopstate = false) {
+    resetLightboxZoom();
     els.lightbox.classList.add('hidden');
     els.lightboxImg.src = '';
     els.lightboxThumbs.innerHTML = '';
@@ -4781,7 +4897,10 @@
       }
 
       const subCard = e.target.closest('[data-sb-thread-card]');
-      if (subCard) return activateThreadAtCard(subCard.dataset.sbThreadId, subCard.dataset.sbThreadCard, true);
+      if (subCard) {
+        if (isMobileViewport()) setSidebarOpen(false);
+        return activateThreadAtCard(subCard.dataset.sbThreadId, subCard.dataset.sbThreadCard, true);
+      }
 
       const toggleSaved = e.target.closest('[data-sb-toggle-saved]');
       if (toggleSaved) {
@@ -4792,7 +4911,10 @@
       }
 
       const openSaved = e.target.closest('[data-sb-open-saved]');
-      if (openSaved) openSavedDetailModal(openSaved.dataset.sbOpenSaved);
+      if (openSaved) {
+        if (isMobileViewport()) setSidebarOpen(false);
+        openSavedDetailModal(openSaved.dataset.sbOpenSaved);
+      }
     });
 
     // fecha o modal ao clicar fora somente se o clique comecou e terminou no fundo (evita fechar ao selecionar texto)
@@ -5475,6 +5597,48 @@
       window.addEventListener('keydown', onCardDragKeydown);
     });
 
+    // zoom por pinca com 2 dedos no Quadro (alterna entre 1, 2, 3+ colunas estilo galeria)
+    let boardPinchStartDist = 0;
+
+    els.kanbanViewport.addEventListener(
+      'touchstart',
+      (e) => {
+        if (e.touches.length >= 2) {
+          // cancela qualquer arraste de card antes de iniciar a pinca
+          cleanupCardDrag(true);
+          const [t0, t1] = e.touches;
+          boardPinchStartDist = Math.hypot(t0.clientX - t1.clientX, t0.clientY - t1.clientY);
+        }
+      },
+      { passive: true }
+    );
+
+    els.kanbanViewport.addEventListener(
+      'touchmove',
+      (e) => {
+        if (e.touches.length !== 2 || boardPinchStartDist <= 0) return;
+        e.preventDefault();
+        const [t0, t1] = e.touches;
+        const dist = Math.hypot(t0.clientX - t1.clientX, t0.clientY - t1.clientY);
+        const ratio = dist / boardPinchStartDist;
+
+        if (ratio >= 1.24) {
+          stepBoardZoomColumns(-1);
+          boardPinchStartDist = dist;
+        } else if (ratio <= 0.78) {
+          stepBoardZoomColumns(1);
+          boardPinchStartDist = dist;
+        }
+      },
+      { passive: false }
+    );
+
+    const endBoardPinch = (e) => {
+      if (!e.touches || e.touches.length < 2) boardPinchStartDist = 0;
+    };
+    els.kanbanViewport.addEventListener('touchend', endBoardPinch, { passive: true });
+    els.kanbanViewport.addEventListener('touchcancel', endBoardPinch, { passive: true });
+
     // seletor de 7 cores e acoes da box de ligacoes
     els.dockLinkColorSwatches.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-dock-color-idx]');
@@ -5765,15 +5929,124 @@
     els.saveEditBtn.addEventListener('click', saveEdit);
     bindSafeBackdropClose(els.editModalBackdrop, closeEditModal);
 
-    // modal de imagem
+    // modal de imagem (com zoom por pinca, arraste e duplo toque na foto aberta)
     els.lightboxClose.addEventListener('click', closeLightbox);
     bindSafeBackdropClose(els.lightbox, closeLightbox);
     els.lightboxThumbs.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-thumb-src]');
       if (!btn) return;
+      resetLightboxZoom();
       els.lightboxImg.src = btn.dataset.thumbSrc;
       els.lightboxThumbs.querySelectorAll('.image-modal-thumb').forEach((b) => b.classList.toggle('active', b === btn));
     });
+
+    let lbPinchDist = 0;
+    let lbPinchScaleStart = 1;
+    let lbPanStartX = 0;
+    let lbPanStartY = 0;
+    let lbTxStart = 0;
+    let lbTyStart = 0;
+    let lbLastTapAt = 0;
+    let lbLastTapX = 0;
+    let lbLastTapY = 0;
+
+    els.lightboxStage.addEventListener(
+      'touchstart',
+      (e) => {
+        if (e.touches.length === 2) {
+          const [t0, t1] = e.touches;
+          lbPinchDist = Math.hypot(t0.clientX - t1.clientX, t0.clientY - t1.clientY);
+          lbPinchScaleStart = state.lightboxZoom.scale;
+          lbPanStartX = (t0.clientX + t1.clientX) / 2;
+          lbPanStartY = (t0.clientY + t1.clientY) / 2;
+          lbTxStart = state.lightboxZoom.tx;
+          lbTyStart = state.lightboxZoom.ty;
+          return;
+        }
+        if (e.touches.length === 1) {
+          const t = e.touches[0];
+          const now = Date.now();
+          if (now - lbLastTapAt < 280 && Math.hypot(t.clientX - lbLastTapX, t.clientY - lbLastTapY) < 32) {
+            lbLastTapAt = 0;
+            if (state.lightboxZoom.scale > 1.05) {
+              resetLightboxZoom();
+            } else {
+              state.lightboxZoom = { scale: 2.2, tx: 0, ty: 0 };
+              applyLightboxTransform();
+            }
+            return;
+          }
+          lbLastTapAt = now;
+          lbLastTapX = t.clientX;
+          lbLastTapY = t.clientY;
+          lbPanStartX = t.clientX;
+          lbPanStartY = t.clientY;
+          lbTxStart = state.lightboxZoom.tx;
+          lbTyStart = state.lightboxZoom.ty;
+        }
+      },
+      { passive: true }
+    );
+
+    els.lightboxStage.addEventListener(
+      'touchmove',
+      (e) => {
+        if (e.touches.length === 2 && lbPinchDist > 0) {
+          e.preventDefault();
+          const [t0, t1] = e.touches;
+          const dist = Math.hypot(t0.clientX - t1.clientX, t0.clientY - t1.clientY);
+          const midX = (t0.clientX + t1.clientX) / 2;
+          const midY = (t0.clientY + t1.clientY) / 2;
+          state.lightboxZoom.scale = lbPinchScaleStart * (dist / lbPinchDist);
+          state.lightboxZoom.tx = lbTxStart + (midX - lbPanStartX);
+          state.lightboxZoom.ty = lbTyStart + (midY - lbPanStartY);
+          applyLightboxTransform();
+          return;
+        }
+        if (e.touches.length === 1 && state.lightboxZoom.scale > 1.02) {
+          e.preventDefault();
+          const t = e.touches[0];
+          state.lightboxZoom.tx = lbTxStart + (t.clientX - lbPanStartX);
+          state.lightboxZoom.ty = lbTyStart + (t.clientY - lbPanStartY);
+          applyLightboxTransform();
+        }
+      },
+      { passive: false }
+    );
+
+    els.lightboxStage.addEventListener(
+      'touchend',
+      (e) => {
+        if (e.touches.length < 2) lbPinchDist = 0;
+        if (e.touches.length === 1) {
+          lbPanStartX = e.touches[0].clientX;
+          lbPanStartY = e.touches[0].clientY;
+          lbTxStart = state.lightboxZoom.tx;
+          lbTyStart = state.lightboxZoom.ty;
+        }
+      },
+      { passive: true }
+    );
+
+    els.lightboxImg.addEventListener('dblclick', () => {
+      if (state.lightboxZoom.scale > 1.05) resetLightboxZoom();
+      else {
+        state.lightboxZoom = { scale: 2, tx: 0, ty: 0 };
+        applyLightboxTransform();
+      }
+    });
+
+    els.lightboxStage.addEventListener(
+      'wheel',
+      (e) => {
+        if (els.lightbox.classList.contains('hidden')) return;
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 1.16 : 0.86;
+        state.lightboxZoom.scale = state.lightboxZoom.scale * factor;
+        applyLightboxTransform();
+      },
+      { passive: false }
+    );
 
     // modal de confirmacao
     els.closeConfirmDialogBtn.addEventListener('click', closeConfirmDialog);
@@ -6303,12 +6576,23 @@
     const savedSidebar = localStorage.getItem(SIDEBAR_KEY);
     const defaultSidebarOpen = savedSidebar !== null ? savedSidebar === '1' : window.innerWidth > 1180;
 
+    // recupera preferencia de zoom de colunas no Quadro (se salva)
+    const savedZoomCols = Number(localStorage.getItem(BOARD_ZOOM_KEY));
+    if (Number.isInteger(savedZoomCols) && savedZoomCols >= 1 && savedZoomCols <= 5) {
+      state.boardZoomCols = savedZoomCols;
+    }
+
+    // em tablet deitado ou janela compacta (769px-1180px), inicia com o dock recolhido para dar foco ao Quadro
+    if (!isMobileViewport() && window.innerWidth <= 1180) {
+      state.desktopDockCollapsed = true;
+    }
+
     setComposerType(state.composerType);
     bindEvents();
     setOrderLocked(true);
     setSidebarOpen(defaultSidebarOpen);
     renderAll();
-    syncDockForViewport();
+    syncDockForViewport(true);
 
     if (localStorage.getItem(TOUR_KEY) !== '1') {
       setTimeout(() => startTour(), 380);

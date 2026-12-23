@@ -2,7 +2,7 @@
 <html lang="pt-BR" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>CardFlow — Quadro de Cards, Sequências & Guardados</title>
   <meta
     name="description"
@@ -29,7 +29,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=10" />
+  <link rel="stylesheet" href="styles.css?v=11" />
 </head>
 <body>
   <!-- Barra superior compacta -->
@@ -284,6 +284,7 @@
         <svg class="flow-svg-layer" id="flowSvgLayer" aria-hidden="true"></svg>
         <div class="cards-board-grid" id="kanbanColumns"></div>
       </div>
+      <div class="board-zoom-pill hidden" id="boardZoomPill" aria-live="polite"></div>
     </main>
 
     <!-- Painel lateral direito recolhível: Sequências & Guardados -->
@@ -1036,8 +1037,9 @@
           </svg>
         </button>
       </div>
-      <div class="image-modal-stage">
+      <div class="image-modal-stage" id="lightboxStage">
         <img id="lightboxImg" src="" alt="Imagem ampliada do card" />
+        <span class="lightbox-zoom-badge hidden" id="lightboxZoomBadge">1.0×</span>
       </div>
       <div class="image-modal-thumbs hidden" id="lightboxThumbs"></div>
       <div class="image-modal-desc hidden" id="lightboxDesc"></div>
@@ -1259,7 +1261,7 @@
   <!-- Toast de feedback -->
   <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
-  <script src="zip.js?v=10"></script>
-  <script src="app.js?v=10"></script>
+  <script src="zip.js?v=11"></script>
+  <script src="app.js?v=11"></script>
 </body>
 </html>
