@@ -677,8 +677,8 @@
   gap: 6px;
   width: 100%;
   padding: 7px 10px;
-  border-radius: 8px;
-  border: 1px dashed rgba(56, 189, 248, 0.38);
+  border-radius: 9px;
+  border: 1px solid transparent;
   background: var(--type-mapa-bg);
   color: var(--type-mapa);
   font-size: 12px;
@@ -687,7 +687,6 @@
 }
 
 .map-load-btn:hover {
-  border-style: solid;
   border-color: var(--type-mapa);
 }
 

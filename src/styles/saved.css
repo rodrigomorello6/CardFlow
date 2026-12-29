@@ -512,9 +512,9 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 7px 9px;
-  border-radius: 8px;
-  background: var(--bg-elevated);
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: var(--bg-input);
   border-left: 3px solid var(--type-mapa);
 }
 
@@ -576,24 +576,31 @@
   justify-content: center;
   gap: 7px;
   padding: 7px 11px;
-  border-radius: 8px;
-  border: 1px solid rgba(239, 68, 68, 0.32);
-  background: rgba(239, 68, 68, 0.12);
-  color: #f87171;
+  border-radius: 9px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-input);
+  color: var(--text-primary);
   font-size: 12px;
   font-weight: 600;
   transition: all var(--transition);
 }
 
-[data-theme="light"] .yt-play-btn {
-  color: #dc2626;
-  background: rgba(220, 38, 38, 0.09);
-  border-color: rgba(220, 38, 38, 0.28);
+.yt-play-btn svg {
+  color: #f07167;
+  transition: color var(--transition);
+}
+
+[data-theme="light"] .yt-play-btn svg {
+  color: #d94343;
 }
 
 .yt-play-btn:hover {
   background: #ef4444;
   border-color: #ef4444;
+  color: #fff;
+}
+
+.yt-play-btn:hover svg {
   color: #fff;
 }
 

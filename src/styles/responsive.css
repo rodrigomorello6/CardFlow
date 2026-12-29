@@ -128,7 +128,11 @@ html.is-mobile-layout .toast {
   .topbar-inner {
     flex-wrap: wrap;
     padding: 8px 10px;
-    gap: 6px;
+    gap: 7px 8px;
+  }
+
+  .view-switcher {
+    margin-left: auto;
   }
 
   .brand-subtitle,
@@ -138,11 +142,29 @@ html.is-mobile-layout .toast {
   }
 
   .topbar-btn.subtle {
-    padding: 7px 9px;
+    padding: 7px 10px;
   }
 
   .topbar-actions {
-    gap: 5px;
+    width: 100%;
+    margin-left: 0;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .topbar-actions .topbar-btn,
+  .topbar-actions .icon-btn {
+    flex: 1;
+    justify-content: center;
+  }
+
+  .topbar-actions .more-menu-wrap {
+    flex: 1;
+    display: flex;
+  }
+
+  .topbar-actions .more-menu-wrap .icon-btn {
+    width: 100%;
   }
 
   .search-box {

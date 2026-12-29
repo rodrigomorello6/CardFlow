@@ -18,14 +18,18 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
   flex: 1;
   min-width: 0;
-  padding: 6px 10px 7px;
+  padding: 5px 8px 6px;
   border-radius: 10px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
+  background: transparent;
+  border: 1px solid transparent;
   transition: border-color var(--transition), background-color var(--transition);
+}
+
+.composer-field:hover {
+  background: var(--bg-hover);
 }
 
 .composer-field-grow {
@@ -33,7 +37,8 @@
 }
 
 .composer-field:focus-within {
-  border-color: var(--accent);
+  background: var(--bg-surface);
+  border-color: var(--accent-border);
 }
 
 .composer-field-head {

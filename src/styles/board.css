@@ -6,7 +6,13 @@
   overflow-x: hidden;
   overflow-y: auto;
   position: relative;
-  padding: 14px 20px 28px;
+  padding: 16px 20px 28px;
+  background-image: radial-gradient(circle, rgba(200, 238, 241, 0.085) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+[data-theme="light"] .kanban-viewport {
+  background-image: radial-gradient(circle, rgba(37, 75, 88, 0.11) 1px, transparent 1px);
 }
 
 .board-filter-bar {
@@ -23,59 +29,6 @@
 .board-empty-state p,
 .timeline-empty p {
   margin: 0 0 10px;
-}
-
-.board-type-filters {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.board-filter-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 12px;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--border-subtle);
-  background: var(--bg-surface);
-  color: var(--text-secondary);
-  font-size: 12px;
-  font-weight: 600;
-  transition: all var(--transition);
-}
-
-.board-filter-pill:hover {
-  border-color: var(--border-strong);
-  color: var(--text-primary);
-}
-
-.board-filter-pill.active {
-  background: var(--accent-soft);
-  border-color: var(--accent-border);
-  color: var(--accent);
-}
-
-.filter-pill-count {
-  font-size: 10.5px;
-  font-weight: 700;
-  padding: 0 6px;
-  border-radius: var(--radius-pill);
-  background: var(--bg-elevated);
-  color: var(--text-muted);
-}
-
-.board-filter-pill.active .filter-pill-count {
-  background: var(--accent);
-  color: var(--accent-contrast);
-}
-
-.filter-divider {
-  width: 1px;
-  height: 18px;
-  background: var(--border-subtle);
-  margin: 0 2px;
 }
 
 .kanban-track {
@@ -116,11 +69,11 @@
   stroke-width: 2;
 }
 
-/* Grade cronológica livre ocupando 100% da largura sem rolagem horizontal */
+/* Grade cronológica livre com alinhamento simétrico por fileira */
 .cards-board-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(285px, 1fr));
-  align-items: start;
+  align-items: stretch;
   gap: 16px;
   width: 100%;
   position: relative;
@@ -313,6 +266,7 @@
   border-radius: var(--radius-pill);
   font-size: 10.5px;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
   background: var(--card-thread-soft, var(--flow-red-soft));
   color: var(--card-thread-color, var(--flow-red-bright));
   border: 1px solid var(--card-thread-border, rgba(239, 68, 68, 0.3));
@@ -366,6 +320,7 @@
 .card-thread-nav-label {
   font-size: 11px;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
   color: var(--active-flow-color);
   white-space: nowrap;
 }
@@ -443,7 +398,7 @@
   margin: 0;
   font-size: 14.5px;
   font-weight: 700;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.025em;
   line-height: 1.3;
   color: var(--text-primary);
   overflow-wrap: anywhere;
@@ -454,18 +409,18 @@
 }
 
 .music-mini-header {
-  padding: 7px 9px;
-  border-radius: 8px;
-  background: var(--bg-elevated);
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: var(--bg-input);
   border-left: 3px solid var(--type-letra);
 }
 
 .music-band {
   margin: 0 0 2px;
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.04em;
   color: var(--type-letra);
   overflow-wrap: anywhere;
 }
@@ -474,7 +429,8 @@
   margin: 0;
   font-size: 13.5px;
   font-weight: 700;
-  line-height: 1.25;
+  letter-spacing: -0.02em;
+  line-height: 1.28;
   color: var(--text-primary);
   overflow-wrap: anywhere;
 }
@@ -558,9 +514,9 @@
   justify-content: center;
   gap: 6px;
   padding: 5px 10px;
-  border-radius: 7px;
+  border-radius: 8px;
   background: var(--type-imagem-bg);
-  border: 1px solid rgba(95, 209, 181, 0.25);
+  border: 1px solid transparent;
   color: var(--type-imagem);
   font-size: 11.5px;
   font-weight: 700;
@@ -569,6 +525,20 @@
 }
 
 .post-card.is-image-card:hover .image-details-bar {
-  border-color: rgba(95, 209, 181, 0.5);
+  border-color: rgba(95, 209, 181, 0.42);
+}
+
+/* Rodapé alinhado na mesma linha base entre cards da mesma fileira */
+.post-card-footer {
+  margin-top: auto;
+  padding-top: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.post-time {
+  font-variant-numeric: tabular-nums;
 }
 
