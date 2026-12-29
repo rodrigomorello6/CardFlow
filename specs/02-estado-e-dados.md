@@ -3,7 +3,7 @@
 ## Fontes de Verdade
 - **Constantes:** `src/state/constants.js`
   - IndexedDB: `DB_NAME = 'CadernoFeedKanbanDB'`, `STORE_NAME = 'state'`, `STATE_RECORD_ID = 'main'`.
-  - `localStorage` keys: `STORAGE_KEY` (fallback), `THEME_KEY`, `SIDEBAR_KEY`, `TOUR_KEY`, `BOARD_ZOOM_KEY`, `LAST_BACKUP_KEY`.
+  - `localStorage` keys: `STORAGE_KEY` (fallback), `THEME_KEY`, `SIDEBAR_KEY`, `TOUR_KEY`, `WELCOME_DISMISSED_KEY`, `BOARD_ZOOM_KEY`, `LAST_BACKUP_KEY`.
   - `THREAD_PALETTE`: 7 cores harmonizadas com *Atlantic Ocean* (`dark` / `light`).
   - `SEARCH_FILTERS`: 5 parâmetros do dropdown inteligente (`texto:`, `musica:`, `fotos:`, `mapa:`, `conectados:`).
 - **Estado & DOM:** `src/state/store.js`

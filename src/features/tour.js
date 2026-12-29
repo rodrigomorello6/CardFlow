@@ -7,6 +7,21 @@ import { setSearchDropdownOpen } from './board.js';
 import { setActiveView, setSidebarOpen, toggleMoreMenu } from '../ui/shell.js';
 
 let tourPrevSidebarOpen = null;
+let tourRenderToken = 0;
+let tourPendingTimers = [];
+
+function clearTourTimers() {
+  tourPendingTimers.forEach((id) => clearTimeout(id));
+  tourPendingTimers = [];
+}
+
+function scheduleTourTask(fn, delayMs = 0) {
+  const id = setTimeout(() => {
+    tourPendingTimers = tourPendingTimers.filter((t) => t !== id);
+    fn();
+  }, delayMs);
+  tourPendingTimers.push(id);
+}
 
 // roteiro de 11 passos cobrindo Quadro, Busca, Painel Lateral, Guardados, Lixeira e Backup/LGPD
 const TOUR_STEPS = [
@@ -95,7 +110,7 @@ const TOUR_STEPS = [
     title: 'Calendário de datas',
     getText: () =>
       'Filtre seus Guardados por um dia ou período no calendário. Os pontos corais marcam dias com registros salvos.',
-    getTarget: () => els.timelineDateFilters || els.timelineCalToggleBtn || els.timelineList,
+    getTarget: () => els.timelineCalToggleBtn || els.timelineDateFilters || els.timelineList,
   },
   {
     view: 'timeline',
@@ -135,6 +150,8 @@ function resetTourDemoOverlays() {
 }
 
 function startTour() {
+  clearTourTimers();
+  tourRenderToken += 1;
   if (state.activeView !== 'board') setActiveView('board');
   toggleMoreMenu(false);
   if (state.searchDropdownOpen) setSearchDropdownOpen(false);
@@ -146,6 +163,8 @@ function startTour() {
 }
 
 function endTour() {
+  clearTourTimers();
+  tourRenderToken += 1;
   state.tourActive = false;
   resetTourDemoOverlays();
   els.tourLayer.classList.add('hidden');
@@ -155,18 +174,21 @@ function endTour() {
 
 function renderTourStep() {
   if (!state.tourActive) return;
+  clearTourTimers();
+  const token = ++tourRenderToken;
   const total = TOUR_STEPS.length;
   state.tourStep = Math.max(0, Math.min(total - 1, state.tourStep));
   const step = TOUR_STEPS[state.tourStep];
   const mobile = isMobileViewport();
 
   // troca automaticamente entre Quadro, Guardados e Lixeira conforme o passo atual
-  if (step.view && state.activeView !== step.view) {
+  const switchedView = Boolean(step.view && state.activeView !== step.view);
+  if (switchedView) {
     setActiveView(step.view);
   }
 
   // abre e fecha demonstracoes ao vivo (menu ⋮, dropdown de busca, painel lateral no PC)
-  toggleMoreMenu(Boolean(step.openMoreMenu));
+  const menuPromise = toggleMoreMenu(Boolean(step.openMoreMenu));
 
   if (step.openSearchDropdown) {
     setSearchDropdownOpen(true);
@@ -174,10 +196,15 @@ function renderTourStep() {
     setSearchDropdownOpen(false);
   }
 
+  let sidebarAnimating = false;
   if (step.openSidebarOnDesktop && !mobile) {
     if (tourPrevSidebarOpen === null) tourPrevSidebarOpen = state.sidebarOpen;
-    if (!state.sidebarOpen) setSidebarOpen(true);
+    if (!state.sidebarOpen) {
+      sidebarAnimating = true;
+      setSidebarOpen(true);
+    }
   } else if (tourPrevSidebarOpen !== null && !mobile) {
+    sidebarAnimating = state.sidebarOpen !== tourPrevSidebarOpen;
     setSidebarOpen(tourPrevSidebarOpen);
     tourPrevSidebarOpen = null;
   }
@@ -185,8 +212,10 @@ function renderTourStep() {
   const targetEl = step.getTarget(mobile);
   if (!targetEl) return endTour();
 
+  // garante layout atualizado antes de rolar ou medir o alvo
+  void targetEl.offsetHeight;
   if (!step.openMoreMenu && !step.openSearchDropdown && !step.openSidebarOnDesktop) {
-    targetEl.scrollIntoView({ behavior: 'auto', block: 'nearest' });
+    targetEl.scrollIntoView({ behavior: 'auto', block: 'nearest', inline: 'nearest' });
   }
 
   els.tourStepPill.textContent = `${state.tourStep + 1} de ${total}`;
@@ -198,10 +227,27 @@ function renderTourStep() {
     (_, i) => `<span class="tour-dot ${i === state.tourStep ? 'active' : ''}"></span>`
   ).join('');
 
-  const delayMs = step.openSidebarOnDesktop && !mobile ? 230 : 0;
-  const place = () => requestAnimationFrame(() => requestAnimationFrame(() => positionTourElements(targetEl, step)));
-  if (delayMs) setTimeout(place, delayMs);
-  else place();
+  const repositionIfCurrent = () => {
+    if (!state.tourActive || token !== tourRenderToken) return;
+    const freshTarget = step.getTarget(isMobileViewport()) || targetEl;
+    if (freshTarget) positionTourElements(freshTarget, step);
+  };
+
+  // posiciona imediatamente no proximo frame e reajusta apos transicoes/assincronos (sidebar, menu ⋮ ou troca de tela)
+  requestAnimationFrame(() => {
+    repositionIfCurrent();
+    requestAnimationFrame(repositionIfCurrent);
+  });
+
+  if (sidebarAnimating) {
+    scheduleTourTask(repositionIfCurrent, 230);
+  }
+  if (switchedView) {
+    scheduleTourTask(repositionIfCurrent, 80);
+  }
+  if (step.openMoreMenu && menuPromise && typeof menuPromise.then === 'function') {
+    menuPromise.then(() => requestAnimationFrame(repositionIfCurrent));
+  }
 }
 
 // calcula o retangulo combinado quando o passo tambem abre o dropdown da busca
@@ -213,7 +259,7 @@ function getSpotlightRect(targetEl, step) {
     const left = Math.min(base.left, drop.left);
     const right = Math.max(base.right, drop.right);
     const bottom = Math.max(base.bottom, drop.bottom);
-    return { top, left, width: right - left, height: bottom - top };
+    return { top, left, right, bottom, width: right - left, height: bottom - top };
   }
   return base;
 }
@@ -222,11 +268,18 @@ function getSpotlightRect(targetEl, step) {
 function positionTourElements(targetEl, step = null) {
   if (!state.tourActive || !targetEl) return;
   const rect = getSpotlightRect(targetEl, step);
+  if (rect.width <= 0 && rect.height <= 0) return;
+
+  const vw = document.documentElement.clientWidth || window.innerWidth;
+  const vh = document.documentElement.clientHeight || window.innerHeight;
   const pad = 6;
-  const spotTop = Math.max(4, rect.top - pad);
-  const spotLeft = Math.max(4, rect.left - pad);
-  const spotWidth = Math.min(window.innerWidth - 8, rect.width + pad * 2);
-  const spotHeight = Math.min(window.innerHeight - 8, rect.height + pad * 2);
+
+  const spotTop = Math.max(4, Math.round(rect.top - pad));
+  const spotLeft = Math.max(4, Math.round(rect.left - pad));
+  const spotRight = Math.min(vw - 4, Math.round(rect.right + pad));
+  const spotBottom = Math.min(vh - 4, Math.round(rect.bottom + pad));
+  const spotWidth = Math.max(24, spotRight - spotLeft);
+  const spotHeight = Math.max(24, spotBottom - spotTop);
 
   els.tourSpotlight.style.top = `${spotTop}px`;
   els.tourSpotlight.style.left = `${spotLeft}px`;
@@ -234,27 +287,27 @@ function positionTourElements(targetEl, step = null) {
   els.tourSpotlight.style.height = `${spotHeight}px`;
 
   const ttRect = els.tourTooltip.getBoundingClientRect();
-  const ttW = ttRect.width || 340;
+  const ttW = Math.min(ttRect.width || 340, vw - 24);
   const ttH = ttRect.height || 180;
   const gap = 14;
 
   // se o alvo for alto e estiver encostado na direita (ex: Painel Lateral ou Menu ⋮), posiciona o balao a esquerda
-  const tallRightTarget = spotHeight > window.innerHeight * 0.55 && spotLeft > ttW + gap + 12;
+  const rightSideTarget = spotLeft > ttW + gap + 12 && (spotHeight > vh * 0.42 || step?.openMoreMenu);
   let top;
   let left;
 
-  if (tallRightTarget) {
+  if (rightSideTarget) {
     left = Math.max(12, spotLeft - ttW - gap);
-    top = Math.max(12, Math.min(window.innerHeight - ttH - 12, spotTop + 24));
+    top = Math.max(12, Math.min(vh - ttH - 12, spotTop + 12));
   } else {
     top = spotTop - ttH - gap;
-    if (top < 12) top = spotTop + spotHeight + gap;
-    if (top + ttH > window.innerHeight - 12) top = Math.max(12, window.innerHeight - ttH - 12);
-    left = Math.max(12, Math.min(window.innerWidth - ttW - 12, spotLeft + spotWidth / 2 - ttW / 2));
+    if (top < 12) top = spotBottom + gap;
+    if (top + ttH > vh - 12) top = Math.max(12, vh - ttH - 12);
+    left = Math.max(12, Math.min(vw - ttW - 12, spotLeft + spotWidth / 2 - ttW / 2));
   }
 
-  els.tourTooltip.style.top = `${top}px`;
-  els.tourTooltip.style.left = `${left}px`;
+  els.tourTooltip.style.top = `${Math.round(top)}px`;
+  els.tourTooltip.style.left = `${Math.round(left)}px`;
 }
 
 export {

@@ -547,6 +547,10 @@ function renderPostCard(post, hasActiveFlow, chainSet, activeThread, visibleInde
           <div class="card-more-wrap">
             <button type="button" class="post-action-btn" data-action="toggle-card-menu" title="Mais opções" aria-label="Mais opções do card" aria-expanded="${menuOpen}">${ICONS.more}</button>
             <div class="card-more-dropdown ${menuOpen ? '' : 'hidden'}" role="menu">
+              <button type="button" class="card-more-item" data-action="save-to-list" role="menuitem">
+                ${ICONS.bookmark}
+                <span>Guardar com título</span>
+              </button>
               <button type="button" class="card-more-item" data-action="copy" role="menuitem">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
                 <span>Copiar</span>

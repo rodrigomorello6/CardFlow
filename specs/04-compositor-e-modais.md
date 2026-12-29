@@ -33,7 +33,11 @@
 - Cada card na Lixeira possui **Restaurar** e **Excluir definitivo** (com confirmação), destruindo referências de mídia e revogando `ObjectURL`s para liberar espaço real no navegador; sair da Lixeira encerra iframes YouTube (`stopYouTubeByPrefix('trash')`) e no celular suporta o botão Voltar (`'view:trash'`).
 
 ## Fechamento Seguro de Modais (`bindSafeBackdropClose` em `viewport.js`)
-- Aplicado nos 9 modais (`saveList`, `timelineDetail`, `mapPicker`, `picker`, `edit`, `lightbox`, `confirmDialog`, `importMode`, `privacy`).
+- Aplicado nos 10 modais (`saveList`, `timelineDetail`, `mapPicker`, `picker`, `edit`, `lightbox`, `confirmDialog`, `importMode`, `privacy`, `welcome`).
+
+## Cartão de Boas-vindas (`openWelcomeModal` / `closeWelcomeModal` em `shell.js`)
+- Cartão centralizado sobre o Quadro desfocado (`#welcomeModalBackdrop`) exibido ao abrir o site (enquanto `WELCOME_DISMISSED_KEY !== '1'`), apresentando proposta de valor, 3 pilares, exemplos de uso e checkbox **"Não mostrar novamente ao abrir"**.
+- Oferece **"Fazer tutorial (11 passos)"** (inicia `startTour()`) ou **"Ir direto para o Quadro"** (marca `TOUR_KEY = '1'` para não disparar o tutorial por cima); reabrível a qualquer momento via `⋮ → Sobre o CardFlow`.
 - **Desktop:** só fecha ao clicar no fundo se `pointerdown` **e** `click` acontecerem no backdrop (arrastar seleção de texto para fora do modal nunca fecha). Também fecha por `X` e `Esc`.
 - **Mobile:** tocar no fundo **nunca** fecha o modal — apenas `X` ou botão Voltar do aparelho (`mobileNavStack`).
 

@@ -113,6 +113,7 @@ const els = {
   exportBackupBtn: $('exportBackupBtn'),
   importBackupBtn: $('importBackupBtn'),
   importBackupInput: $('importBackupInput'),
+  openWelcomeModalBtn: $('openWelcomeModalBtn'),
   openTourBtn: $('openTourBtn'),
   openPrivacyModalBtn: $('openPrivacyModalBtn'),
   openTrashModalBtn: $('openTrashModalBtn'),
@@ -384,6 +385,12 @@ const els = {
   closeImportModeBtn: $('closeImportModeBtn'),
   cancelImportModeBtn: $('cancelImportModeBtn'),
   confirmImportModeBtn: $('confirmImportModeBtn'),
+
+  welcomeModalBackdrop: $('welcomeModalBackdrop'),
+  closeWelcomeModalBtn: $('closeWelcomeModalBtn'),
+  welcomeDontShowCheck: $('welcomeDontShowCheck'),
+  welcomeEnterBoardBtn: $('welcomeEnterBoardBtn'),
+  welcomeStartTourBtn: $('welcomeStartTourBtn'),
 
   tourLayer: $('tourLayer'),
   tourClickShield: $('tourClickShield'),

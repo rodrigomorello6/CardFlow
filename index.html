@@ -189,6 +189,12 @@
               <span>Importar backup (.zip / .json)</span>
             </button>
             <input type="file" id="importBackupInput" accept=".zip,application/zip,application/json,.json" class="hidden" />
+            <button type="button" class="more-menu-item" id="openWelcomeModalBtn" role="menuitem">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>
+              </svg>
+              <span>Sobre o CardFlow</span>
+            </button>
             <button type="button" class="more-menu-item" id="openTourBtn" role="menuitem">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>
@@ -1295,6 +1301,100 @@
         </div>
       </div>
     </section>
+  </div>
+
+  <!-- Cartão de Boas-vindas (introdução clara antes do tutorial, sobre o Quadro desfocado) -->
+  <div class="modal-backdrop welcome-backdrop hidden" id="welcomeModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="welcomeModalTitle">
+    <div class="modal-card welcome-modal">
+      <div class="welcome-top">
+        <div class="welcome-brand-row">
+          <div class="welcome-brand-mark" aria-hidden="true">
+            <svg width="36" height="36" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="welBg" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#254b58" />
+                  <stop offset="100%" stop-color="#091b27" />
+                </linearGradient>
+                <linearGradient id="welCard" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#c8eef1" />
+                  <stop offset="100%" stop-color="#53828c" />
+                </linearGradient>
+              </defs>
+              <rect width="64" height="64" rx="16" fill="url(#welBg)" />
+              <rect x="10" y="12" width="19" height="24" rx="5" stroke="url(#welCard)" stroke-width="3.4" />
+              <rect x="35" y="28" width="19" height="24" rx="5" stroke="#f07167" stroke-width="3.4" />
+              <path d="M29 24 C34 24, 30 40, 35 40" stroke="#f0f2ef" stroke-width="3.2" stroke-linecap="round" />
+              <circle cx="29" cy="24" r="3.2" fill="#c8eef1" />
+              <circle cx="35" cy="40" r="3.2" fill="#f07167" />
+            </svg>
+          </div>
+          <span class="welcome-kicker">CardFlow · 100% privado no navegador</span>
+        </div>
+        <button type="button" class="icon-btn" id="closeWelcomeModalBtn" aria-label="Fechar introdução">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 6 6 18" /><path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="welcome-body">
+        <h2 class="welcome-title" id="welcomeModalTitle">Organize ideias, estudos e momentos em sequência</h2>
+        <p class="welcome-lead">
+          O <strong>CardFlow</strong> é um caderno visual onde você reúne texto, fotos/GIFs, playlists offline e mapas em cards — conecta tudo na ordem que fizer sentido e guarda o que importa sem precisar de conta.
+        </p>
+
+        <div class="welcome-pillars-grid">
+          <div class="welcome-pillar">
+            <span class="welcome-pillar-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+              </svg>
+            </span>
+            <strong>Conecte na ordem</strong>
+            <span>Ligue texto, fotos, áudio e mapa em sequências visuais (1 → 2 → 3) com 7 cores.</span>
+          </div>
+
+          <div class="welcome-pillar">
+            <span class="welcome-pillar-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>
+              </svg>
+            </span>
+            <strong>Guarde para sempre</strong>
+            <span>Arquive cópias com título e anotações — seguras mesmo se você limpar o Quadro.</span>
+          </div>
+
+          <div class="welcome-pillar">
+            <span class="welcome-pillar-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              </svg>
+            </span>
+            <strong>Seu e portátil (.zip)</strong>
+            <span>Zero login e zero coleta. Exporte fotos, áudios e textos reais em .zip quando quiser.</span>
+          </div>
+        </div>
+
+        <div class="welcome-usecases" aria-label="Exemplos de uso">
+          <span>Estudos &amp; revisões</span>
+          <span>Roteiros &amp; viagens</span>
+          <span>Diário visual</span>
+          <span>Playlists offline</span>
+        </div>
+      </div>
+
+      <div class="welcome-footer">
+        <label class="welcome-checkbox">
+          <input type="checkbox" id="welcomeDontShowCheck" />
+          <span>Não mostrar novamente ao abrir</span>
+        </label>
+        <div class="welcome-actions">
+          <button type="button" class="secondary-btn" id="welcomeEnterBoardBtn">Ir direto para o Quadro</button>
+          <button type="button" class="publish-btn" id="welcomeStartTourBtn">Fazer tutorial (11 passos)</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- Tour Guiado Interativo com Spotlight (1ª visita ou via ⋮ -> Ver tutorial) -->

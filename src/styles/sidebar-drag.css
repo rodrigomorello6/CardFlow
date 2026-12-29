@@ -722,6 +722,9 @@ body.is-card-dragging * {
 .tour-layer {
   position: fixed;
   inset: 0;
+  width: 100%;
+  max-width: 100vw;
+  overflow: hidden;
   z-index: 95;
   pointer-events: auto;
 }

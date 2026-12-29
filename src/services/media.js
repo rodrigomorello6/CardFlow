@@ -493,9 +493,14 @@ async function loadMapLibreOnDemand() {
   state.mapLibreLoaderPromise = Promise.all([
     import('maplibre-gl'),
     import('maplibre-gl/dist/maplibre-gl.css'),
+    import('maplibre-gl/dist/maplibre-gl-worker.mjs?url'),
   ])
-    .then(([mod]) => {
-      maplibreLib = mod.default || mod;
+    .then(([mod, , workerMod]) => {
+      const lib = mod.default || mod;
+      if (typeof lib.setWorkerUrl === 'function' && workerMod?.default) {
+        lib.setWorkerUrl(workerMod.default);
+      }
+      maplibreLib = lib;
       return maplibreLib;
     })
     .catch((err) => {

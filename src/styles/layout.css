@@ -108,13 +108,15 @@
   color: #f07167;
 }
 
-.search-filter-chip:hover {
-  border-color: rgba(240, 113, 103, 0.65);
+.search-filter-chip:hover,
+.search-filter-chip:focus-visible {
+  border-color: rgba(239, 68, 68, 0.78);
+  background: rgba(239, 68, 68, 0.12);
 }
 
 .search-filter-chip-close {
-  width: 17px;
-  height: 17px;
+  width: 18px;
+  height: 18px;
   padding: 0;
   border-radius: 50%;
   border: 1px solid var(--border-subtle);
@@ -125,17 +127,19 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  transition: background-color var(--transition), border-color var(--transition), color var(--transition);
+  transition: background-color 90ms ease, border-color 90ms ease, color 90ms ease, transform 90ms ease;
 }
 
 .search-filter-chip-close svg {
   display: block;
 }
 
-.search-filter-chip:hover .search-filter-chip-close {
-  background: var(--danger);
-  border-color: var(--danger);
-  color: #fff;
+.search-filter-chip:hover .search-filter-chip-close,
+.search-filter-chip:focus-visible .search-filter-chip-close {
+  background-color: #ef4444;
+  border-color: #ef4444;
+  color: #ffffff;
+  transform: scale(1.06);
 }
 
 .search-box input {

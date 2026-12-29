@@ -301,21 +301,6 @@ html.is-landscape-phone .kanban-viewport {
   padding: 8px 12px 16px;
 }
 
-html.is-landscape-phone .board-type-filters {
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-html.is-landscape-phone .board-type-filters::-webkit-scrollbar {
-  display: none;
-}
-
-html.is-landscape-phone .board-filter-pill,
-html.is-landscape-phone .filter-divider {
-  flex-shrink: 0;
-}
-
 html.is-landscape-phone .dock-center-orb {
   width: 42px;
   height: 42px;
@@ -401,4 +386,112 @@ html.is-landscape-phone .trash-page-header {
 html.is-landscape-phone .trash-cards-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
+}
+
+/* Responsividade do Cartão de Boas-vindas (Mobile em pé e Celular deitado) */
+@media (max-width: 640px) {
+  .modal-card.welcome-modal {
+    max-height: 90dvh;
+    border-radius: 18px;
+  }
+
+  .welcome-top {
+    padding: 12px 14px 4px;
+  }
+
+  .welcome-body {
+    padding: 4px 15px 12px;
+    gap: 10px;
+  }
+
+  .welcome-title {
+    font-size: 17.5px;
+  }
+
+  .welcome-lead {
+    font-size: 12.5px;
+    line-height: 1.48;
+  }
+
+  .welcome-pillars-grid {
+    grid-template-columns: 1fr;
+    gap: 7px;
+  }
+
+  .welcome-pillar {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr);
+    column-gap: 10px;
+    row-gap: 2px;
+    align-items: start;
+    padding: 8px 10px;
+  }
+
+  .welcome-pillar-icon {
+    grid-row: span 2;
+    width: 28px;
+    height: 28px;
+    align-self: center;
+  }
+
+  .welcome-pillar span:last-child {
+    line-height: 1.38;
+  }
+
+  .welcome-footer {
+    padding: 10px 15px calc(12px + env(safe-area-inset-bottom, 0px));
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .welcome-actions {
+    width: 100%;
+    flex-direction: column-reverse;
+    gap: 7px;
+  }
+
+  .welcome-actions button {
+    width: 100%;
+    justify-content: center;
+    min-height: 40px;
+  }
+}
+
+html.is-landscape-phone .modal-card.welcome-modal {
+  max-height: 94dvh;
+}
+
+html.is-landscape-phone .welcome-body {
+  padding: 4px 16px 10px;
+  gap: 8px;
+}
+
+html.is-landscape-phone .welcome-title {
+  font-size: 17px;
+}
+
+html.is-landscape-phone .welcome-pillars-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+html.is-landscape-phone .welcome-pillar {
+  padding: 8px 10px;
+}
+
+html.is-landscape-phone .welcome-footer {
+  padding: 9px 16px;
+  flex-direction: row;
+  align-items: center;
+}
+
+html.is-landscape-phone .welcome-actions {
+  width: auto;
+  flex-direction: row;
+}
+
+html.is-landscape-phone .welcome-actions button {
+  width: auto;
+  min-height: 36px;
 }

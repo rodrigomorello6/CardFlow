@@ -3,6 +3,7 @@ const STORAGE_KEY = 'cadernofeed_kanban_v2';
 const THEME_KEY = 'cadernofeed_theme_v1';
 const SIDEBAR_KEY = 'cadernofeed_sidebar_open_v1';
 const TOUR_KEY = 'cardflow_tour_done_v1';
+const WELCOME_DISMISSED_KEY = 'cardflow_welcome_dismissed_v1';
 const BOARD_ZOOM_KEY = 'cardflow_board_zoom_cols_v1';
 const LAST_BACKUP_KEY = 'cardflow_last_backup_v1';
 const DB_NAME = 'CadernoFeedKanbanDB';
@@ -45,6 +46,7 @@ export {
   THEME_KEY,
   SIDEBAR_KEY,
   TOUR_KEY,
+  WELCOME_DISMISSED_KEY,
   BOARD_ZOOM_KEY,
   LAST_BACKUP_KEY,
   DB_NAME,

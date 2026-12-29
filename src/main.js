@@ -1,7 +1,7 @@
 // ponto de entrada do CardFlow (Vite + ES Modules)
 import './styles/index.css';
 
-import { SIDEBAR_KEY, TOUR_KEY, BOARD_ZOOM_KEY, LAST_BACKUP_KEY } from './state/constants.js';
+import { SIDEBAR_KEY, TOUR_KEY, WELCOME_DISMISSED_KEY, BOARD_ZOOM_KEY, LAST_BACKUP_KEY } from './state/constants.js';
 import { $, state, els } from './state/store.js';
 import { applyMarkdownToolbarAction, matchSearchFilterSuggestions } from './utils/format.js';
 import { isMobileViewport, canDragCardsToLinkBox, showToast, bindSafeBackdropClose } from './utils/viewport.js';
@@ -137,6 +137,8 @@ import {
   toggleTheme,
   openPrivacyModal,
   closePrivacyModal,
+  openWelcomeModal,
+  closeWelcomeModal,
   setOrderLocked,
   setSidebarOpen,
   toggleMoreMenu,
@@ -893,6 +895,7 @@ function bindEvents() {
       state.activeView !== 'board' ||
       !els.mapPickerBackdrop.classList.contains('hidden') ||
       !els.privacyModalBackdrop.classList.contains('hidden') ||
+      !els.welcomeModalBackdrop.classList.contains('hidden') ||
       !els.saveListModalBackdrop.classList.contains('hidden') ||
       !els.timelineDetailBackdrop.classList.contains('hidden')
     ) {
@@ -1008,13 +1011,15 @@ function bindEvents() {
   bindSafeBackdropClose(els.importModeBackdrop, closeImportModeModal);
 
   // tutorial passo a passo
-  els.tourPrevBtn.addEventListener('click', () => {
+  els.tourPrevBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
     if (state.tourStep > 0) {
       state.tourStep -= 1;
       renderTourStep();
     }
   });
-  els.tourNextBtn.addEventListener('click', () => {
+  els.tourNextBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
     if (state.tourStep < TOUR_STEPS.length - 1) {
       state.tourStep += 1;
       renderTourStep();
@@ -1022,8 +1027,14 @@ function bindEvents() {
       endTour();
     }
   });
-  els.tourSkipBtn.addEventListener('click', endTour);
-  els.tourClickShield.addEventListener('click', endTour);
+  els.tourSkipBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    endTour();
+  });
+  els.tourClickShield.addEventListener('click', (e) => {
+    e.stopPropagation();
+    endTour();
+  });
 
   // menu superior ⋮
   els.moreMenuBtn.addEventListener('click', (e) => {
@@ -1045,6 +1056,17 @@ function bindEvents() {
       e.target.value = '';
     }
   });
+  els.openWelcomeModalBtn.addEventListener('click', () => {
+    toggleMoreMenu(false);
+    openWelcomeModal();
+  });
+  els.closeWelcomeModalBtn.addEventListener('click', () => closeWelcomeModal());
+  els.welcomeEnterBoardBtn.addEventListener('click', () => closeWelcomeModal());
+  els.welcomeStartTourBtn.addEventListener('click', () => {
+    closeWelcomeModal(false, { markTourSeen: false });
+    startTour();
+  });
+  bindSafeBackdropClose(els.welcomeModalBackdrop, () => closeWelcomeModal());
   els.openTourBtn.addEventListener('click', () => {
     toggleMoreMenu(false);
     startTour();
@@ -1464,6 +1486,7 @@ function bindEvents() {
     else if (topLayer === 'modal:mapPicker') closeMapPickerModal(true);
     else if (topLayer === 'modal:confirm') closeConfirmDialog(true);
     else if (topLayer === 'modal:privacy') closePrivacyModal(true);
+    else if (topLayer === 'modal:welcome') closeWelcomeModal(true);
     else if (topLayer === 'view:trash') setActiveView(state.previousView || 'board', true);
     else if (topLayer === 'modal:importMode') closeImportModeModal(true);
     else if (topLayer === 'modal:saveList') closeSaveToListModal(true);
@@ -1495,6 +1518,7 @@ function bindEvents() {
       els.mobileReaderOverlay,
       els.mapPickerBackdrop,
       els.privacyModalBackdrop,
+      els.welcomeModalBackdrop,
       els.confirmDialogBackdrop,
       els.importModeBackdrop,
       els.saveListModalBackdrop,
@@ -1540,6 +1564,7 @@ function bindEvents() {
     if (!els.lightbox.classList.contains('hidden')) closeLightbox();
     else if (!els.mapPickerBackdrop.classList.contains('hidden')) closeMapPickerModal();
     else if (!els.privacyModalBackdrop.classList.contains('hidden')) closePrivacyModal();
+    else if (!els.welcomeModalBackdrop.classList.contains('hidden')) closeWelcomeModal();
     else if (!els.confirmDialogBackdrop.classList.contains('hidden')) closeConfirmDialog();
     else if (!els.importModeBackdrop.classList.contains('hidden')) closeImportModeModal();
     else if (!els.saveListModalBackdrop.classList.contains('hidden')) closeSaveToListModal();
@@ -1622,7 +1647,10 @@ async function init() {
   renderAll();
   syncDockForViewport(true);
 
-  if (localStorage.getItem(TOUR_KEY) !== '1') {
+  const welcomeDismissed = localStorage.getItem(WELCOME_DISMISSED_KEY) === '1';
+  if (!welcomeDismissed) {
+    setTimeout(() => openWelcomeModal(), 240);
+  } else if (localStorage.getItem(TOUR_KEY) !== '1') {
     setTimeout(() => startTour(), 380);
   }
 }

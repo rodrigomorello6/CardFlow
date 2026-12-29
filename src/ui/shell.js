@@ -1,5 +1,5 @@
 // controles globais de interface: tema, confirmacao, LGPD, cadeado, painel lateral, abas e renderAll
-import { THEME_KEY, SIDEBAR_KEY } from '../state/constants.js';
+import { THEME_KEY, SIDEBAR_KEY, TOUR_KEY, WELCOME_DISMISSED_KEY } from '../state/constants.js';
 import { state, els } from '../state/store.js';
 import { isMobileViewport, pushMobileLayer, popMobileLayer } from '../utils/viewport.js';
 import { updateStorageStats, updateStorageEstimate } from '../services/db.js';
@@ -65,6 +65,35 @@ function closePrivacyModal(fromPopstate = false) {
   popMobileLayer('modal:privacy', fromPopstate);
 }
 
+// cartao de introducao ao abrir o app (pode ser reaberto via menu ⋮ -> Sobre o CardFlow)
+function openWelcomeModal() {
+  if (els.welcomeDontShowCheck) {
+    try {
+      els.welcomeDontShowCheck.checked = localStorage.getItem(WELCOME_DISMISSED_KEY) === '1';
+    } catch {
+      els.welcomeDontShowCheck.checked = false;
+    }
+  }
+  els.welcomeModalBackdrop.classList.remove('hidden');
+  pushMobileLayer('modal:welcome');
+  requestAnimationFrame(() => els.welcomeStartTourBtn?.focus());
+}
+
+function closeWelcomeModal(fromPopstate = false, { markTourSeen = true } = {}) {
+  try {
+    if (els.welcomeDontShowCheck?.checked) {
+      localStorage.setItem(WELCOME_DISMISSED_KEY, '1');
+    } else {
+      localStorage.removeItem(WELCOME_DISMISSED_KEY);
+    }
+    if (markTourSeen) localStorage.setItem(TOUR_KEY, '1');
+  } catch {
+    // ignora se localStorage estiver bloqueado
+  }
+  els.welcomeModalBackdrop.classList.add('hidden');
+  popMobileLayer('modal:welcome', fromPopstate);
+}
+
 function setOrderLocked(locked) {
   state.orderLocked = Boolean(locked);
   els.orderLockBtn.classList.toggle('is-unlocked', !state.orderLocked);
@@ -96,7 +125,8 @@ function toggleMoreMenu(forceOpen = null) {
   const shouldOpen = forceOpen === null ? isHidden : Boolean(forceOpen);
   els.moreMenuDropdown.classList.toggle('hidden', !shouldOpen);
   els.moreMenuBtn.setAttribute('aria-expanded', String(shouldOpen));
-  if (shouldOpen) updateStorageEstimate();
+  if (shouldOpen) return updateStorageEstimate();
+  return Promise.resolve();
 }
 
 // consulta quanto espaco o site esta ocupando no navegador
@@ -197,6 +227,8 @@ export {
   toggleTheme,
   openPrivacyModal,
   closePrivacyModal,
+  openWelcomeModal,
+  closeWelcomeModal,
   setOrderLocked,
   setSidebarOpen,
   toggleMoreMenu,
