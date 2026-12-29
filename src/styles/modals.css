@@ -1015,11 +1015,11 @@
 }
 
 .modal-card.welcome-modal {
-  max-width: 610px;
-  border-radius: 20px;
+  max-width: 760px;
+  border-radius: 22px;
   border-color: var(--accent-border);
   box-shadow: 0 24px 70px rgba(3, 12, 19, 0.72);
-  background: linear-gradient(180deg, var(--bg-elevated) 0%, var(--bg-surface) 28%);
+  background: linear-gradient(180deg, var(--bg-elevated) 0%, var(--bg-surface) 26%);
 }
 
 [data-theme="light"] .modal-card.welcome-modal {
@@ -1031,7 +1031,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 16px 18px 8px;
+  padding: 20px 26px 10px;
 }
 
 .welcome-brand-row {
@@ -1053,7 +1053,7 @@
   font-size: 11.5px;
   font-weight: 700;
   letter-spacing: 0.02em;
-  padding: 4px 10px;
+  padding: 4px 11px;
   border-radius: var(--radius-pill);
   background: var(--accent-soft);
   border: 1px solid var(--accent-border);
@@ -1061,49 +1061,55 @@
 }
 
 .welcome-body {
-  padding: 6px 22px 18px;
+  padding: 8px 26px 22px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
   overflow-y: auto;
 }
 
 .welcome-title {
   margin: 0;
-  font-size: 21px;
+  font-size: 24px;
   font-weight: 800;
-  line-height: 1.25;
-  letter-spacing: -0.02em;
+  line-height: 1.22;
+  letter-spacing: -0.028em;
   color: var(--text-primary);
 }
 
 .welcome-lead {
   margin: 0;
-  font-size: 13.5px;
-  line-height: 1.55;
+  font-size: 14px;
+  line-height: 1.58;
   color: var(--text-secondary);
+  text-wrap: pretty;
+}
+
+.welcome-nowrap {
+  white-space: nowrap;
 }
 
 .welcome-pillars-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  align-items: stretch;
+  gap: 12px;
 }
 
 .welcome-pillar {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 12px;
-  border-radius: 13px;
+  gap: 8px;
+  padding: 15px 16px;
+  border-radius: 14px;
   background: var(--bg-input);
   border: 1px solid var(--border-subtle);
 }
 
 .welcome-pillar-icon {
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
   background: var(--accent-soft);
   color: var(--accent);
   display: inline-flex;
@@ -1112,53 +1118,57 @@
 }
 
 .welcome-pillar strong {
-  font-size: 12.5px;
+  font-size: 13.5px;
   font-weight: 700;
+  letter-spacing: -0.015em;
   color: var(--text-primary);
 }
 
 .welcome-pillar span:last-child {
-  font-size: 11.5px;
-  line-height: 1.45;
+  font-size: 12.5px;
+  line-height: 1.5;
   color: var(--text-muted);
+  text-wrap: pretty;
 }
 
 .welcome-usecases {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
 }
 
 .welcome-usecases span {
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 600;
-  padding: 3px 10px;
+  padding: 6px 10px;
   border-radius: var(--radius-pill);
   background: var(--bg-column);
   border: 1px solid var(--border-subtle);
   color: var(--text-secondary);
+  text-align: center;
+  white-space: nowrap;
 }
 
 .welcome-footer {
-  padding: 13px 20px 15px;
+  padding: 15px 26px 17px;
   border-top: 1px solid var(--border-subtle);
   background: var(--bg-column);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
+  gap: 16px;
+  flex-wrap: nowrap;
 }
 
 .welcome-checkbox {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  font-size: 12px;
+  gap: 8px;
+  font-size: 12.5px;
   color: var(--text-secondary);
   cursor: pointer;
   user-select: none;
+  white-space: nowrap;
 }
 
 .welcome-checkbox input[type="checkbox"] {
@@ -1171,7 +1181,7 @@
 .welcome-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
+  gap: 10px;
+  flex-shrink: 0;
 }
 

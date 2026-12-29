@@ -460,10 +460,21 @@ html.is-landscape-phone .trash-cards-grid {
     line-height: 1.38;
   }
 
+  .welcome-usecases {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .welcome-usecases span {
+    padding: 4px 8px;
+    font-size: 11px;
+  }
+
   .welcome-footer {
     padding: 10px 15px calc(12px + env(safe-area-inset-bottom, 0px));
     flex-direction: column;
     align-items: stretch;
+    flex-wrap: wrap;
     gap: 10px;
   }
 
